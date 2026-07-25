@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Triads Across the Neck — CAGED Triad Map</title>
+<meta name="description" content="Every diatonic triad in all 12 major keys, mapped across the guitar neck by CAGED zone, string set and inversion. Interactive, no install.">
+<meta name="theme-color" content="#f4f5f7">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Triads Across the Neck — CAGED Triad Map">
+<meta property="og:description" content="Every diatonic triad in all 12 major keys, mapped across the guitar neck by CAGED zone, string set and inversion.">
+<meta name="twitter:card" content="summary">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Triads">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2316181d'/%3E%3Cg stroke='%23555c68' stroke-width='1.3'%3E%3Cline x1='4' y1='9' x2='28' y2='9'/%3E%3Cline x1='4' y1='16' x2='28' y2='16'/%3E%3Cline x1='4' y1='23' x2='28' y2='23'/%3E%3C/g%3E%3Ccircle cx='9' cy='9' r='3.6' fill='%232E8FE6'/%3E%3Ccircle cx='16' cy='16' r='3.6' fill='%23EE9422'/%3E%3Ccircle cx='23' cy='23' r='3.6' fill='%232FAE64'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --ink:#16181d;
+    --ink-2:#4a505c;
+    --ink-3:#868d9b;
+    --line:#dfe2e8;
+    --bg:#f4f5f7;
+    --panel:#ffffff;
+    --board:#ffffff;
+    --root:#2E8FE6;
+    --inv1:#EE9422;
+    --inv2:#2FAE64;
+    --accent:#16181d;
+    --radius:12px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+    font-size:15px; line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1240px;margin:0 auto;padding:26px 20px 80px;
+    padding-left:max(20px, env(safe-area-inset-left));
+    padding-right:max(20px, env(safe-area-inset-right));
+    padding-top:max(26px, env(safe-area-inset-top));}
+
+  header.top{margin-bottom:20px}
+  header.top h1{
+    font-size:30px;line-height:1.15;margin:0 0 6px;letter-spacing:-.02em;font-weight:800;
+  }
+  header.top p{margin:0;color:var(--ink-2);max-width:76ch}
+  .credit{margin-top:8px;font-size:12.5px;color:var(--ink-3)}
+
+  /* ---------- controls ---------- */
+  .panel{
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:0 1px 2px rgba(16,20,30,.04);
+  }
+  .controls{padding:14px 16px;margin-bottom:16px}
+  #ctlToggle{display:none}
+  .ctlrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:5px 0}
+  .ctlrow + .ctlrow{border-top:1px dashed var(--line)}
+  .ctllabel{
+    flex:0 0 118px;font-size:11px;font-weight:700;letter-spacing:.09em;
+    text-transform:uppercase;color:var(--ink-3);
+  }
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  button.chip{
+    font:inherit;font-size:13px;font-weight:600;
+    padding:5px 11px;border-radius:999px;cursor:pointer;
+    border:1px solid var(--line);background:#fff;color:var(--ink-2);
+    transition:all .12s ease;
+  }
+  button.chip:hover{border-color:#b9bec9;color:var(--ink)}
+  button.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.chip .sub{opacity:.55;font-weight:500;margin-left:4px;font-size:11.5px}
+  button.chip.seg{border-radius:8px}
+  .spacer{flex:1}
+  .count{font-size:13px;color:var(--ink-3);white-space:nowrap}
+  .count b{color:var(--ink);font-weight:700}
+
+  /* ---------- board ---------- */
+  .boardcard{padding:14px 16px 8px;margin-bottom:16px;overflow-x:auto}
+  .boardhead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:2px}
+  .boardhead h2{font-size:16px;margin:0;font-weight:700;letter-spacing:-.01em}
+  .boardhead .note{font-size:12.5px;color:var(--ink-3)}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;align-items:center;padding:8px 2px 4px;font-size:12.5px;color:var(--ink-2)}
+  .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  .legend .gh{border:1.5px solid #b6bcc7;background:#eef0f4;border-radius:50%}
+
+  svg{display:block}
+  svg text{font-family:inherit}
+
+  .stack{display:flex;flex-direction:column}
+  .stackrow{position:relative}
+  .stackrow + .stackrow{border-top:1px dashed #edeff3}
+  .stacklab{
+    position:absolute;left:2px;top:3px;display:flex;align-items:baseline;gap:7px;
+    pointer-events:none;z-index:2;
+  }
+  .stacklab .n{font-size:15px;font-weight:800;letter-spacing:-.01em}
+  .stacklab .r{font-size:11.5px;font-weight:700;color:var(--ink-3)}
+  .stacklab .t{font-size:11.5px;color:#b6bcc7;letter-spacing:.04em}
+  .stacklab .c{font-size:11px;color:#c3c8d1}
+  
+
+  /* ---------- key-across-the-neck ---------- */
+  .ladderrow{border-top:1px dashed var(--line);margin-bottom:4px}
+  .ladderrowbox{position:relative}
+  .ladderrowbox + .ladderrowbox{border-top:1px dashed #edeff3;margin-top:2px}
+  .ladderlab{display:flex;align-items:baseline;gap:8px;padding:8px 0 0 2px;max-width:1130px}
+  .ladderlab .n{font-size:14px;font-weight:800;letter-spacing:-.01em}
+  .ladderlab .t{font-size:11.5px;color:#b6bcc7}
+  .ladderlab .t2{font-size:11.5px;font-weight:700;margin-left:auto;padding-right:6px}
+  .empty{padding:22px;text-align:center;color:var(--ink-3);font-size:14px;
+    background:#fafbfc;border:1px dashed var(--line);border-radius:10px;margin:6px 0}
+
+  /* ---------- how-to ---------- */
+  details.how{margin-top:26px;padding:14px 16px}
+  details.how summary{cursor:pointer;font-weight:700;font-size:14px;list-style:none}
+  details.how summary::-webkit-details-marker{display:none}
+  details.how summary::before{content:"▸ ";color:var(--ink-3)}
+  details.how[open] summary::before{content:"▾ "}
+  details.how .body{padding-top:10px;color:var(--ink-2);font-size:14px;max-width:88ch}
+  details.how h4{margin:16px 0 4px;font-size:13px;color:var(--ink);letter-spacing:.01em}
+  details.how ul{margin:4px 0;padding-left:20px}
+  details.how li{margin:3px 0}
+  details.how code{background:#eef0f4;padding:1px 5px;border-radius:4px;font-size:12.5px}
+  table.zones{border-collapse:collapse;margin-top:8px;font-size:13px}
+  table.zones th,table.zones td{border:1px solid var(--line);padding:4px 10px;text-align:left}
+  table.zones th{background:#f7f8fa;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+
+  /* scroll affordance on the boards */
+  .boardcard{-webkit-overflow-scrolling:touch; scrollbar-width:thin}
+
+  @media (max-width:760px){
+    #ctlToggle{
+      display:flex;align-items:center;gap:10px;width:100%;
+      font:inherit;font-size:13px;background:none;border:0;padding:2px 0;
+      color:var(--ink);cursor:pointer;text-align:left;
+    }
+    #ctlToggle .cur{font-weight:700;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    #ctlToggle .cta{
+      font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;
+      color:var(--ink-3);border:1px solid var(--line);border-radius:999px;padding:3px 10px;
+      flex:none;
+    }
+    #ctlToggle .cta::after{content:" ▾"}
+    .controls:not(.collapsed) #ctlToggle .cta::after{content:" ▴"}
+    .controls.collapsed .ctlrow{display:none}
+    .controls:not(.collapsed) .ctlrow:first-of-type{border-top:1px dashed var(--line);margin-top:8px}
+    .wrap{padding:16px 12px 60px}
+    header.top{margin-bottom:14px}
+    header.top h1{font-size:22px;letter-spacing:-.015em}
+    header.top p{display:none}          /* the how-to panel says all of this */
+    .credit{margin-top:4px;font-size:11.5px}
+    .controls{padding:10px 12px;margin-bottom:12px}
+    .ctlrow{padding:7px 0;gap:7px}
+    .ctllabel{flex:0 0 100%;font-size:10px;letter-spacing:.08em}
+    .chips{gap:5px}
+    button.chip{font-size:12.5px;padding:5px 9px}
+    button.chip .sub{font-size:10.5px;margin-left:3px}
+    .count{width:100%;text-align:right}
+    .boardcard{padding:10px 10px 6px;border-radius:10px}
+    .boardhead h2{font-size:14.5px}
+    .boardhead .note{font-size:11.5px}
+    .legend{font-size:11.5px;gap:10px}
+    .ladderlab{padding-top:6px}
+    .ladderlab .t{display:none}
+    details.how{padding:12px}
+    details.how .body{font-size:13.5px}
+    table.zones{font-size:12px}
+    table.zones th,table.zones td{padding:3px 7px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <h1 id="pageTitle">Triads Across the Neck</h1>
+    <p id="lede"></p>
+    <div class="credit">Zone boundaries, inversion colour-code and layout follow <em>The CAGED System Blueprint</em> (Pow Music).</div>
+  </header>
+
+  <!-- CONTROLS -->
+  <section class="panel controls collapsed" id="controls">
+    <button type="button" id="ctlToggle" aria-expanded="false">
+      <span class="cur" id="ctlSummary"></span>
+      <span class="cta">Filters</span>
+    </button>
+    <div class="ctlrow">
+      <div class="ctllabel">Key</div>
+      <div class="chips" id="keyChips"></div>
+    </div>
+    <div class="ctlrow">
+      <div class="ctllabel">Chord</div>
+      <div class="chips" id="chordChips"></div>
+    </div>
+    <div class="ctlrow">
+      <div class="ctllabel">CAGED region</div>
+      <div class="chips" id="regionChips"></div>
+    </div>
+    <div class="ctlrow">
+      <div class="ctllabel">String set</div>
+      <div class="chips" id="setChips"></div>
+    </div>
+    <div class="ctlrow">
+      <div class="ctllabel">Inversion</div>
+      <div class="chips" id="invChips"></div>
+      <div class="spacer"></div>
+      <div class="count" id="count"></div>
+    </div>
+    <div class="ctlrow">
+      <div class="ctllabel">Display</div>
+      <div class="chips" id="dispChips"></div>
+    </div>
+  </section>
+
+  <!-- MASTER BOARD -->
+  <section class="panel boardcard">
+    <div class="boardhead">
+      <h2 id="boardTitle">Whole neck</h2>
+      <div class="note" id="boardNote"></div>
+    </div>
+    <div id="board"></div>
+    <div id="boardEmpty" class="empty" style="display:none">Nothing to show — that chord has no triad on that string set inside this zone. Widen the zone, or try another string set.</div>
+    <div class="legend">
+      <span><i style="background:var(--root)"></i>Root position <span style="color:var(--ink-3)">(1&nbsp;·&nbsp;3&nbsp;·&nbsp;5)</span></span>
+      <span><i style="background:var(--inv1)"></i>1st inversion <span style="color:var(--ink-3)">(3&nbsp;·&nbsp;5&nbsp;·&nbsp;1)</span></span>
+      <span><i style="background:var(--inv2)"></i>2nd inversion <span style="color:var(--ink-3)">(5&nbsp;·&nbsp;1&nbsp;·&nbsp;3)</span></span>
+      <span><i style="background:#23272f"></i>Note shared by two shapes</span>
+      <span><i class="gh"></i>CAGED shape behind <span style="color:var(--ink-3)" id="legendGhost"></span></span>
+      <span><i style="background:#e6e8ec"></i>Other chord tones on the neck</span>
+    </div>
+  </section>
+
+  <!-- KEY ACROSS THE NECK -->
+  <section class="panel boardcard">
+    <div class="boardhead">
+      <h2>The key across the neck</h2>
+      <div class="note" id="keyNote"></div>
+    </div>
+    <div class="ctlrow ladderrow">
+      <div class="ctllabel">Sequence</div>
+      <div class="chips" id="ladderChips"></div>
+    </div>
+    <div id="keyboard"></div>
+  </section>
+
+  <details class="how panel">
+    <summary>How to use this — and how the regions are defined</summary>
+    <div class="body">
+      <p>The CAGED map divides the neck into six zones. Each is named after the open-chord shape the <b>tonic</b> takes in that spot, so the zone letters move as you change key: in C the open-position zone is the C shape, in G it is the G shape, in F it is the E shape. Everything on the page is anchored to that map, so a zone always means the same stretch of neck no matter which chord of the key you are looking at.</p>
+      <p>A zone starts where its tonic grip starts and runs about six frets — roughly what one hand position covers. Here is the map for the key currently selected:</p>
+      <div id="zoneTable"></div>
+      <p style="margin-top:10px">Neighbouring zones overlap, so plenty of shapes are listed under two of them — as the blueprint notes, triads are often shared between adjacent CAGED shapes. In most keys every one of the seven chords is playable in every zone on every string set; in a few keys a clipped zone at one end of the neck will be missing one or two, and the diagram will simply say so.</p>
+
+      <h4>The two diagrams</h4>
+      <ul>
+        <li><b>Top — one chord at a time.</b> Pick a chord and see all of its shapes; pick <b>All 7</b> and you get one neck per chord, stacked, so you can compare where each chord sits in the same zone.</li>
+        <li><b>Bottom — the key across the neck.</b> One three-string neck per string set. The run always <b>starts on the tonic</b> and climbs — I, ii, iii, IV, V, vi, vii°, I … Every shape in a run is the same inversion, so each chord sits one step above the last and the whole pattern repeats at the 12th fret. <i>Start at the nut</i> picks, per string set, whichever inversion puts the tonic closest to open position — so you always begin at the bottom of the neck. Force a specific inversion instead and the run starts wherever that inversion's tonic actually lives.</li>
+      </ul>
+
+      <h4>A practice order that works</h4>
+      <ul>
+        <li>Start on the lower diagram, one string set, <i>Start at the nut</i>. Play the run up from the tonic: <b id="runList"></b>. Then back down. Say the chord names out loud as you go.</li>
+        <li>Repeat it forcing each of the three inversions. Three runs and you own that string set.</li>
+        <li>Now select a zone. Play <b>I – IV – V</b> (<span id="oneFourFive"></span>) inside the shaded band only — you will only ever move a fret or two.</li>
+        <li>Same box, harmonise the whole scale without leaving it. This is the single highest-value drill on the page.</li>
+        <li>Then fix the chord and step through the zones instead — same chord, five places. That is the blueprint's "the tonic in all 5 CAGED shapes and back again."</li>
+        <li>Switch labels to note names once the interval shapes feel automatic. Being able to name every dot is what turns shapes into fretboard fluency.</li>
+        <li>Keep <b>CAGED shape behind</b> on so you always see which parent grip the triad is carved out of. Triads that float free of the CAGED map are much harder to recall under pressure.</li>
+      </ul>
+
+      <h4>Reading the shapes</h4>
+      <ul>
+        <li>Inversion is named by the <em>lowest-sounding</em> note: root position starts on 1, 1st inversion starts on the 3rd, 2nd inversion starts on the 5th.</li>
+        <li>A note drawn in black belongs to two shapes at once — very common where string sets overlap, and a good thing to notice: it is a pivot between two grips.</li>
+        <li>On any one string set the three inversions repeat every 12 frets, so learning three shapes covers the whole neck.</li>
+        <li>The 1-2-3 and 2-3-4 sets sit well for comping and melodic playing; 3-4-5 and 4-5-6 are your bass-register voicings and give you the same harmony under a solo.</li>
+        <li>B diminished (vii°) is the odd one out — flat 3rd <em>and</em> flat 5th. It behaves like a G7 without the root, so it wants to resolve to C.</li>
+      </ul>
+    </div>
+  </details>
+
+</div>
+
+<script>
+/* ============================================================
+   MUSIC DATA
+   ============================================================ */
+const OPEN   = [64,59,55,50,45,40];          // MIDI of open strings, index 0 = string 1 (high E)
+const NAMES  = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const MAXFRET = 17, MAXSPAN = 4;
+
+/* ---- keys ------------------------------------------------
+   letter = 0..6 for C D E F G A B, pc = pitch class of the tonic.
+   Spelling is derived from the letter so each key reads correctly:
+   key of F gets B♭, key of D gets F♯ and C♯, and so on.            */
+const LETTERS  = ['C','D','E','F','G','A','B'];
+const LETTER_PC= [0,2,4,5,7,9,11];
+const KEYS = [
+  {id:'C',  letter:0, pc:0,  name:'C'},
+  {id:'G',  letter:4, pc:7,  name:'G'},
+  {id:'D',  letter:1, pc:2,  name:'D'},
+  {id:'A',  letter:5, pc:9,  name:'A'},
+  {id:'E',  letter:2, pc:4,  name:'E'},
+  {id:'B',  letter:6, pc:11, name:'B'},
+  {id:'Gb', letter:4, pc:6,  name:'G♭'},
+  {id:'Db', letter:1, pc:1,  name:'D♭'},
+  {id:'Ab', letter:5, pc:8,  name:'A♭'},
+  {id:'Eb', letter:2, pc:3,  name:'E♭'},
+  {id:'Bb', letter:6, pc:10, name:'B♭'},
+  {id:'F',  letter:3, pc:5,  name:'F'},
+];
+
+const MAJOR   = [0,2,4,5,7,9,11];
+const QUALITY = ['maj','min','min','maj','maj','min','dim'];
+const ROMAN   = ['I','ii','iii','IV','V','vi','vii°'];
+const SUFFIX  = {maj:'', min:'m', dim:'°'};
+const CHORD_IV= {maj:[0,4,7], min:[0,3,7], dim:[0,3,6]};
+
+function accidental(n){
+  return n===0 ? '' : n>0 ? '♯'.repeat(n) : '♭'.repeat(-n);
+}
+
+/* the seven spelled note names of a major key, degree 0..6 */
+function spellScale(key){
+  return MAJOR.map((iv,i)=>{
+    const li = (key.letter + i) % 7;
+    const natural = LETTER_PC[li];
+    const target  = (key.pc + iv) % 12;
+    let d = (target - natural + 18) % 12 - 6;
+    return LETTERS[li] + accidental(d);
+  });
+}
+
+/* CAGED zones for a key: each of the five forms sits at a fixed place
+   relative to the tonic, and each zone runs six frets — about what one
+   hand position covers. Zones repeat every octave up the neck.        */
+function buildRegions(key){
+  const T = key.pc;
+  const n = (T - 9 + 12) % 12;   // tonic root on the 5th string  -> C and A forms
+  const m = (T - 4 + 12) % 12;   // tonic root on the 6th string  -> G and E forms
+  const k = (T - 2 + 12) % 12;   // tonic root on the 4th string  -> D form
+  const base = [
+    {form:'C', lo:n-3, grip:[n-3, n  ]},
+    {form:'A', lo:n-1, grip:[n,   n+2]},
+    {form:'G', lo:m-3, grip:[m-3, m  ]},
+    {form:'E', lo:m-1, grip:[m,   m+2]},
+    {form:'D', lo:k,   grip:[k,   k+3]},
+  ];
+  const out = [];
+  for(const b of base) for(const oct of [-12,0,12,24]){
+    const lo = b.lo + oct, hi = lo + 5;
+    /* keep a zone only if a usable stretch of it is actually on the neck */
+    if(Math.min(hi,MAXFRET) - Math.max(lo,0) < 4) continue;
+    if(b.grip[0]+oct < 0 || b.grip[0]+oct > MAXFRET) continue;   // grip must sit on the neck
+    out.push({form:b.form, lo, hi, grip:[b.grip[0]+oct, b.grip[1]+oct]});
+  }
+  out.sort((a,b)=>a.lo-b.lo);
+  /* open position is naturally wider (open strings), so let the lowest
+     zone reach the nut — otherwise low shapes belong to no zone at all */
+  if(out.length && out[0].lo > 0) out[0].lo = 0;
+  if(out.length && out[out.length-1].hi < MAXFRET) out[out.length-1].hi = MAXFRET;
+  return out.map((r,i)=>({
+    id:'z'+i,
+    form:r.form,
+    label:r.form+' shape',
+    grip:r.grip,
+    lo:Math.max(0,r.lo), hi:Math.min(MAXFRET,r.hi),
+    side: i%2 ? 'bot' : 'top'
+  }));
+}
+
+function buildChords(key, spell){
+  return MAJOR.map((iv,i)=>{
+    const root = (key.pc + iv) % 12;
+    const q = QUALITY[i];
+    return {
+      id:'d'+i, deg:i, root, q,
+      name: spell[i] + SUFFIX[q],
+      roman: ROMAN[i],
+      tones: CHORD_IV[q].map(x=>(root+x)%12)
+    };
+  });
+}
+
+let KEY, SPELL, SCALE, CHORDS, TONIC, REGIONS, SHAPES;
+
+function noteName(pc){
+  const i = SCALE.indexOf(pc);
+  return i<0 ? '?' : SPELL[i];
+}
+
+const SETS = [
+  {id:'123', label:'1·2·3', strings:[0,1,2], blurb:'top three strings'},
+  {id:'234', label:'2·3·4', strings:[1,2,3], blurb:'strings 2–4'},
+  {id:'345', label:'3·4·5', strings:[2,3,4], blurb:'strings 3–5'},
+  {id:'456', label:'4·5·6', strings:[3,4,5], blurb:'bottom three strings'},
+];
+
+const INV = {
+  root:{key:'root', label:'Root position', short:'Root', color:'#2E8FE6', formula:'1·3·5'},
+  '1st':{key:'1st', label:'1st inversion', short:'1st',  color:'#EE9422', formula:'3·5·1'},
+  '2nd':{key:'2nd', label:'2nd inversion', short:'2nd',  color:'#2FAE64', formula:'5·1·3'},
+};
+
+function ivLabel(pc, root, q){
+  const d = (pc - root + 12) % 12;
+  if(d===0) return '1';
+  if(d===3) return '♭3';
+  if(d===4) return '3';
+  if(d===6) return '♭5';
+  if(d===7) return '5';
+  return '?';
+}
+
+/* ---- shape generation ---------------------------------- */
+function generate(){
+  const out = [];
+  let uid = 0;
+  for(const ch of CHORDS){
+    for(const set of SETS){
+      const opts = set.strings.map(si=>{
+        const a=[];
+        for(let f=0; f<=MAXFRET; f++) if(ch.tones.includes((OPEN[si]+f)%12)) a.push(f);
+        return a;
+      });
+      const found=[];
+      for(const f0 of opts[0]) for(const f1 of opts[1]) for(const f2 of opts[2]){
+        const frets=[f0,f1,f2];
+        if(Math.max(...frets)-Math.min(...frets) > MAXSPAN) continue;
+        const pcs = set.strings.map((si,i)=>(OPEN[si]+frets[i])%12);
+        if(new Set(pcs).size !== 3) continue;
+        const midis = set.strings.map((si,i)=>OPEN[si]+frets[i]);
+        const lowPc = pcs[midis.indexOf(Math.min(...midis))];
+        const d = (lowPc - ch.root + 12) % 12;
+        const inv = d===0 ? 'root' : (d===3||d===4) ? '1st' : '2nd';
+        const lo = Math.min(...frets), hi = Math.max(...frets);
+        const regions = REGIONS.filter(r => lo>=r.lo && hi<=r.hi).map(r=>r.id);
+        found.push({
+          uid:'s'+(uid++), chord:ch.id, set:set.id, inv, lo, hi, regions,
+          notes: set.strings.map((si,i)=>({
+            string:si, fret:frets[i], pc:pcs[i], midi:midis[i],
+            iv: ivLabel(pcs[i], ch.root, ch.q), nn: noteName(pcs[i])
+          })).sort((a,b)=>a.string-b.string)
+        });
+      }
+      found.sort((a,b)=>a.lo-b.lo || a.hi-b.hi);
+      out.push(...found);
+    }
+  }
+  return out;
+}
+function rebuildKey(keyId){
+  KEY    = KEYS.find(k=>k.id===keyId) || KEYS[0];
+  SPELL  = spellScale(KEY);
+  SCALE  = MAJOR.map(iv=>(KEY.pc+iv)%12);
+  CHORDS = buildChords(KEY, SPELL);
+  TONIC  = CHORDS[0];
+  REGIONS= buildRegions(KEY);
+  SHAPES = generate();
+}
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const state = {
+  key:'C',
+  chord:'d0',       // chord id ('d0'..'d6') or 'ALL'
+  region:'ALL',
+  set:'123',
+  invs:new Set(['root','1st','2nd']),
+  labels:'iv',      // 'iv' | 'nn'
+  ghost:true,
+  ladder:'auto',    // 'auto' = the inversion that puts C nearest the nut, else a fixed one
+};
+
+/* ============================================================
+   FRETBOARD RENDERER
+   ============================================================ */
+const PALE = '#e9ebef', PALE_TXT = '#a7adb8';
+
+/* Narrow screens get a tighter neck, and — when a zone is selected —
+   only that stretch of frets, so the shapes stay readable without
+   scrolling a metre of fretboard on a phone. */
+const compact = () => innerWidth < 760;
+function boardScale(){
+  return compact()
+    ? {fw:40, ss:26, openW:28, r:10,   padL:24, padT:34, padB:52}
+    : {fw:60, ss:31, openW:36, r:11.5, padL:26, padT:36, padB:58};
+}
+function fretWindow(reg){
+  if(!compact() || !reg) return {fromFret:0, toFret:MAXFRET};
+  return {fromFret: Math.max(0, reg.lo-1), toFret: Math.min(MAXFRET, reg.hi+1)};
+}
+
+function boardGeom(o){
+  const fw = o.fw, ss = o.ss;
+  const openW = o.openW;
+  const f0 = o.fromFret, f1 = o.toFret;
+  const nFrets = f1 - (f0===0?0:f0-1);
+  const padL = o.padL, padT = o.padT;
+  const nutX = padL + (f0===0 ? openW : 0);
+  const width  = nutX + (f1 - (f0===0?0:f0-1)) * fw + o.padR;
+  const height = padT + ((o.nRows-1)*ss) + o.padB;
+  const fretX  = f => f0===0 && f===0 ? padL + openW/2 - 4
+                    : nutX + ( (f - (f0===0?0:f0-1)) - .5 ) * fw;
+  const lineX  = f => nutX + ( f - (f0===0?0:f0-1) ) * fw;   // right edge of fret f
+  const strY   = s => padT + s*ss;
+  return {fw,ss,openW,f0,f1,nFrets,padL,padT,nutX,width,height,fretX,lineX,strY,nRows:o.nRows};
+}
+
+function svgEl(n,a){ const e=document.createElementNS('http://www.w3.org/2000/svg',n);
+  for(const k in a) e.setAttribute(k,a[k]); return e; }
+
+function renderBoard(opts){
+  const o = Object.assign({
+    fw:60, ss:31, openW:36, fromFret:0, toFret:MAXFRET,
+    padL:26, padR:14, padT:36, padB:58, r:11.5,
+    shapes:[], ghostNotes:[], faintNotes:[],
+    brackets:true, fretNums:true, stringLabels:true,
+    dimOthers:null, mini:false, zoneShade:null, labelChord:null,
+    stringSet:null, chordTags:false, numOffset:null, bracketsBelow:false
+  }, opts);
+  if(o.numOffset===null) o.numOffset = o.mini ? 18 : 19;
+  /* ROWS = which of the six strings this board actually draws, top to bottom */
+  const ROWS = o.stringSet || [0,1,2,3,4,5];
+  o.nRows = ROWS.length;
+  const LAST = o.nRows - 1;
+  const g = boardGeom(o);
+  const rowY = s => g.strY(ROWS.indexOf(s));
+  const svg = svgEl('svg',{width:g.width, height:g.height, viewBox:`0 0 ${g.width} ${g.height}`});
+
+  const layer = n => { const e=svgEl('g',{class:n}); svg.appendChild(e); return e; };
+  const lBlob = layer('blobs'), lGrid = layer('grid'), lDots = layer('dots'), lTop = layer('top');
+
+  /* -- selected zone shading -- */
+  if(o.zoneShade){
+    const [zl,zh] = o.zoneShade;
+    const x1 = zl===0 ? g.padL : g.lineX(Math.max(0,zl-1));
+    const x2 = g.lineX(Math.min(zh, g.f1));
+    lGrid.appendChild(svgEl('rect',{
+      x:x1, y:g.strY(0)-o.ss*0.55, width:Math.max(0,x2-x1), height:LAST*o.ss+o.ss*1.1,
+      fill:'#eaf1fb', opacity:.75, rx:6
+    }));
+  }
+
+  /* -- inlays -- */
+  const INLAY=[3,5,7,9,15,17,19,21], DBL=[12,24];
+  for(let f=Math.max(1,g.f0); f<=g.f1; f++){
+    const cx=g.fretX(f), cy=(g.strY(0)+g.strY(LAST))/2;
+    if(DBL.includes(f)){
+      lGrid.appendChild(svgEl('circle',{cx,cy:cy-o.ss*0.85,r:o.mini?3:4.5,fill:'#e3e6eb'}));
+      lGrid.appendChild(svgEl('circle',{cx,cy:cy+o.ss*0.85,r:o.mini?3:4.5,fill:'#e3e6eb'}));
+    } else if(INLAY.includes(f)){
+      lGrid.appendChild(svgEl('circle',{cx,cy,r:o.mini?3:4.5,fill:'#e3e6eb'}));
+    }
+  }
+  /* -- fret wires -- */
+  for(let f=(g.f0===0?0:g.f0-1); f<=g.f1; f++){
+    const x=g.lineX(f);
+    const isNut = (f===0);
+    lGrid.appendChild(svgEl('line',{
+      x1:x,y1:g.strY(0),x2:x,y2:g.strY(LAST),
+      stroke:isNut?'#20242c':'#c9ced7', 'stroke-width':isNut?(o.mini?3.5:5):1.4,
+      'stroke-linecap':'round'
+    }));
+  }
+  /* -- strings -- */
+  const xL = g.f0===0 ? g.padL+2 : g.lineX(g.f0-1);
+  ROWS.forEach((s,i)=>{
+    lGrid.appendChild(svgEl('line',{
+      x1:xL, y1:g.strY(i), x2:g.lineX(g.f1), y2:g.strY(i),
+      stroke:'#8e96a3', 'stroke-width': (0.9 + s*0.24).toFixed(2)
+    }));
+  });
+  /* -- fret numbers -- */
+  if(o.fretNums){
+    for(let f=Math.max(1,g.f0); f<=g.f1; f++){
+      const t=svgEl('text',{x:g.fretX(f), y:g.strY(LAST)+ o.numOffset, 'text-anchor':'middle',
+        'font-size':o.mini?9.5:11.5, fill:'#9aa1ad','font-weight':'600'});
+      t.textContent=f; lGrid.appendChild(t);
+    }
+    if(g.f0===0){
+      const t=svgEl('text',{x:g.fretX(0), y:g.strY(LAST)+o.numOffset,'text-anchor':'middle',
+        'font-size':o.mini?9:10.5, fill:'#b6bcc7','font-weight':'600'});
+      t.textContent='0'; lGrid.appendChild(t);
+    }
+  }
+  /* -- string names -- */
+  if(o.stringLabels){
+    const nm=['e','B','G','D','A','E'];
+    ROWS.forEach((s,i)=>{
+      const t=svgEl('text',{x:xL-7,y:g.strY(i)+4,'text-anchor':'end','font-size':o.mini?9:11,
+        fill:'#b6bcc7','font-weight':'700'});
+      t.textContent=nm[s]; lGrid.appendChild(t);
+    });
+  }
+
+  /* -- CAGED brackets -- */
+  if(o.brackets){
+    for(const r of REGIONS){
+      if(o.brackets!==true && o.brackets!==r.side) continue;
+      if(r.hi < g.f0 || r.lo > g.f1) continue;
+      const active = state.region==='ALL' || state.region===r.id;
+      const x1 = r.lo===0 ? g.padL+2 : g.lineX(r.lo-1);
+      const x2 = g.lineX(Math.min(r.hi, g.f1));
+      const top = r.side==='top';
+      const y  = o.bracketsBelow ? g.strY(LAST)+o.numOffset+(top?16:44)
+               : top ? g.padT-17 : g.strY(LAST)+34;
+      const dy = (o.bracketsBelow || !top) ? -6 : 6;
+      const col = active ? '#6b7280' : '#d5d9e0';
+      const p = svgEl('path',{
+        d:`M${x1},${y+dy} L${x1},${y} L${x2},${y} L${x2},${y+dy}`,
+        fill:'none', stroke:col, 'stroke-width':1.6, 'stroke-linecap':'round','stroke-linejoin':'round'
+      });
+      lTop.appendChild(p);
+      const t=svgEl('text',{x:(x1+x2)/2, y: (o.bracketsBelow || !top) ? y+13 : y-5, 'text-anchor':'middle',
+        'font-size':13,'font-weight':'800', fill: active?'#4a505c':'#d5d9e0','letter-spacing':'.02em'});
+      t.textContent = r.form;
+      lTop.appendChild(t);
+    }
+  }
+
+  /* -- faint (all chord tones on the neck) -- */
+  for(const n of o.faintNotes){
+    if(n.fret<g.f0 || n.fret>g.f1) continue;
+    const cx=g.fretX(n.fret), cy=rowY(n.string);
+    lDots.appendChild(svgEl('circle',{cx,cy,r:o.r-1.5,fill:PALE}));
+    const t=svgEl('text',{x:cx,y:cy+3.4,'text-anchor':'middle','font-size':o.mini?8:9.5,
+      'font-weight':'700',fill:PALE_TXT});
+    t.textContent = state.labels==='iv' ? n.iv : n.nn;
+    lDots.appendChild(t);
+  }
+  /* -- ghost CAGED grip -- */
+  for(const n of o.ghostNotes){
+    if(n.fret<g.f0 || n.fret>g.f1) continue;
+    const cx=g.fretX(n.fret), cy=rowY(n.string);
+    lDots.appendChild(svgEl('circle',{cx,cy,r:o.r-1,fill:'#eef0f4',stroke:'#b6bcc7','stroke-width':1.5}));
+    /* note names are absolute, so always safe. Intervals are only shown when the
+       note is also a tone of the chord on screen — a C-relative label next to a
+       non-C chord's intervals would read as nonsense. */
+    const lab = state.labels==='nn' ? n.nn
+      : (o.labelChord && o.labelChord.tones.includes(n.pc)
+          ? ivLabel(n.pc, o.labelChord.root, o.labelChord.q) : '');
+    if(lab){
+      const t=svgEl('text',{x:cx,y:cy+3.6,'text-anchor':'middle','font-size':o.mini?8.5:10,
+        'font-weight':'700',fill:'#7c838f'});
+      t.textContent = lab;
+      lDots.appendChild(t);
+    }
+  }
+
+  /* -- shapes: blob outlines, then one dot per position -- */
+  const focus = o.dimOthers;
+  let tagRow = 0;
+  const pos = new Map();   // "string-fret" -> {n, invs:Set, lit:bool}
+  for(const sh of o.shapes){
+    const dim = focus && focus !== sh.uid;
+    const col = INV[sh.inv].color;
+    const pts = sh.notes.map(n=>[g.fretX(n.fret), rowY(n.string)]);
+    const d = 'M'+pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' L');
+    const W = (o.r+8)*2;
+    const mk = (w,stroke,op)=>svgEl('path',{d,fill:'none',stroke,'stroke-width':w,
+      'stroke-linecap':'round','stroke-linejoin':'round','opacity':op});
+    lBlob.appendChild(mk(W,      col, dim?0.10:0.85));
+    lBlob.appendChild(mk(W-5.5,  '#ffffff', dim?0.55:1));
+    lBlob.appendChild(mk(W-5.5,  col, dim?0.04:0.13));
+
+    if(o.chordTags){
+      const cxs = sh.notes.map(n=>g.fretX(n.fret));
+      const cx  = (Math.min(...cxs)+Math.max(...cxs))/2;
+      const c   = CHORDS.find(c=>c.id===sh.chord);
+      /* stagger consecutive names so neighbouring shapes' labels never touch */
+      const y = 18 + (tagRow++ % 2) * 17;
+      const t = svgEl('text',{x:cx, y, 'text-anchor':'middle',
+        'font-size':14.5,'font-weight':'800', fill:col});
+      const a = svgEl('tspan',{}); a.textContent = c.name; t.appendChild(a);
+      const b = svgEl('tspan',{'font-size':10,'font-weight':'700',fill:'#b0b6c1',dx:3});
+      b.textContent = c.roman; t.appendChild(b);
+      lTop.appendChild(t);
+      const stemY = g.strY(0) - (o.r+3);
+      lTop.appendChild(svgEl('line',{x1:cx,y1:y+5,x2:cx,y2:stemY,
+        stroke:col, 'stroke-width':1.2, opacity:.32}));
+    }
+
+    for(const n of sh.notes){
+      const key = n.string+'-'+n.fret;
+      let e = pos.get(key);
+      if(!e){ e = {n, invs:new Set(), lit:false}; pos.set(key, e); }
+      e.invs.add(sh.inv);
+      if(!dim){ e.lit = true; e.focusInv = sh.inv; }
+    }
+  }
+  for(const [,e] of pos){
+    const n = e.n;
+    const cx=g.fretX(n.fret), cy=rowY(n.string);
+    /* a note claimed by two different inversions gets a neutral dot —
+       the coloured ring around it tells you which shape you are in */
+    const col = focus && e.focusInv ? INV[e.focusInv].color
+              : e.invs.size===1     ? INV[[...e.invs][0]].color
+              : '#23272f';
+    const op  = e.lit ? 1 : 0.17;
+    lDots.appendChild(svgEl('circle',{cx,cy,r:o.r,fill:col,opacity:op}));
+    const t=svgEl('text',{x:cx,y:cy+3.8,'text-anchor':'middle','font-size':o.mini?9:10.5,
+      'font-weight':'800',fill:'#fff',opacity:e.lit?1:0.32});
+    t.textContent = state.labels==='iv' ? n.iv : n.nn;
+    lDots.appendChild(t);
+  }
+  return svg;
+}
+
+/* ============================================================
+   NOTE-MAP HELPERS
+   ============================================================ */
+function chordToneMap(ch, lo, hi){
+  const out=[];
+  for(let s=0;s<6;s++) for(let f=Math.max(0,lo); f<=Math.min(MAXFRET,hi); f++){
+    const pc=(OPEN[s]+f)%12;
+    if(ch.tones.includes(pc)) out.push({string:s,fret:f,pc,iv:ivLabel(pc,ch.root,ch.q),nn:noteName(pc)});
+  }
+  return out;
+}
+function scaleMap(lo,hi){
+  const out=[];
+  for(let s=0;s<6;s++) for(let f=Math.max(0,lo); f<=Math.min(MAXFRET,hi); f++){
+    const pc=(OPEN[s]+f)%12;
+    const d = SCALE.indexOf(pc);
+    if(d>=0) out.push({string:s,fret:f,pc,iv:String(d+1),nn:SPELL[d]});
+  }
+  return out;
+}
+
+/* ============================================================
+   FILTERING
+   ============================================================ */
+function filtered(){
+  return SHAPES.filter(sh=>{
+    if(state.chord!=='ALL' && sh.chord!==state.chord) return false;
+    if(state.set!=='ALL' && sh.set!==state.set) return false;
+    if(state.region!=='ALL' && !sh.regions.includes(state.region)) return false;
+    if(!state.invs.has(sh.inv)) return false;
+    return true;
+  });
+}
+
+/* ============================================================
+   UI BUILD
+   ============================================================ */
+function chip(label, sub, pressed, onClick, cls){
+  const b=document.createElement('button');
+  b.className='chip'+(cls?' '+cls:'');
+  b.type='button';
+  b.setAttribute('aria-pressed', pressed?'true':'false');
+  b.innerHTML = label + (sub?` <span class="sub">${sub}</span>`:'');
+  b.addEventListener('click', onClick);
+  return b;
+}
+
+function buildControls(){
+  const kc=document.getElementById('keyChips'); kc.innerHTML='';
+  for(const k of KEYS)
+    kc.appendChild(chip(k.name, '', state.key===k.id, ()=>setKey(k.id)));
+
+  const cc=document.getElementById('chordChips'); cc.innerHTML='';
+  cc.appendChild(chip('All 7','', state.chord==='ALL', ()=>{state.chord='ALL';render();}));
+  for(const ch of CHORDS)
+    cc.appendChild(chip(ch.name, ch.roman, state.chord===ch.id, ()=>{state.chord=ch.id;render();}));
+
+  const rc=document.getElementById('regionChips'); rc.innerHTML='';
+  rc.appendChild(chip('Whole neck','', state.region==='ALL', ()=>{state.region='ALL';render();}));
+  for(const r of REGIONS)
+    rc.appendChild(chip(r.label, `fr ${r.lo}–${r.hi}`, state.region===r.id, ()=>{state.region=r.id;render();}));
+
+  const sc=document.getElementById('setChips'); sc.innerHTML='';
+  sc.appendChild(chip('All sets','', state.set==='ALL', ()=>{state.set='ALL';render();}));
+  for(const s of SETS)
+    sc.appendChild(chip(s.label,'', state.set===s.id, ()=>{state.set=s.id;render();}));
+
+  const ic=document.getElementById('invChips'); ic.innerHTML='';
+  const all = state.invs.size===3;
+  ic.appendChild(chip('All','', all, ()=>{state.invs=new Set(['root','1st','2nd']);render();}));
+  for(const k of ['root','1st','2nd']){
+    const on = state.invs.has(k) && !all;
+    const b = chip(INV[k].label, INV[k].formula, on, ()=>{
+      if(all){ state.invs = new Set([k]); }
+      else if(state.invs.has(k)){ state.invs.delete(k); if(!state.invs.size) state.invs=new Set(['root','1st','2nd']); }
+      else state.invs.add(k);
+      render();
+    });
+    if(on){ b.style.background=INV[k].color; b.style.borderColor=INV[k].color; }
+    ic.appendChild(b);
+  }
+
+  const lc=document.getElementById('ladderChips'); lc.innerHTML='';
+  lc.appendChild(chip('Start at the nut',`lowest ${TONIC.name}`, state.ladder==='auto',
+    ()=>{state.ladder='auto';render();}));
+  for(const k of ['root','1st','2nd']){
+    const b = chip(INV[k].label, INV[k].formula, state.ladder===k, ()=>{state.ladder=k;render();});
+    if(state.ladder===k){ b.style.background=INV[k].color; b.style.borderColor=INV[k].color; }
+    lc.appendChild(b);
+  }
+
+  const dc=document.getElementById('dispChips'); dc.innerHTML='';
+  dc.appendChild(chip('Intervals','1 3 5', state.labels==='iv', ()=>{state.labels='iv';render();},'seg'));
+  dc.appendChild(chip('Note names', TONIC.tones.map(noteName).join(' '), state.labels==='nn', ()=>{state.labels='nn';render();},'seg'));
+  const gb = chip('CAGED shape behind','', state.ghost, ()=>{state.ghost=!state.ghost;render();},'seg');
+  gb.style.marginLeft='14px';
+  dc.appendChild(gb);
+}
+
+function ghostNotesFor(reg){
+  if(!state.ghost) return [];
+  const zones = reg ? [reg] : REGIONS;
+  const seen=new Set(), ghost=[];
+  for(const z of zones){
+    for(const n of chordToneMap(TONIC, z.grip[0], z.grip[1])){
+      const k=n.string+'-'+n.fret;
+      if(!seen.has(k)){ seen.add(k); ghost.push(n); }
+    }
+  }
+  return ghost;
+}
+
+function renderBoardSection(list){
+  const host=document.getElementById('board'); host.innerHTML='';
+  const reg = state.region==='ALL' ? null : REGIONS.find(r=>r.id===state.region);
+  const ch  = state.chord==='ALL' ? null : CHORDS.find(c=>c.id===state.chord);
+  const focus = null;
+  const ghost = ghostNotesFor(reg);
+  const gk = new Set(ghost.map(n=>n.string+'-'+n.fret));
+
+  if(ch){
+    const faint = chordToneMap(ch, 0, MAXFRET).filter(n=>!gk.has(n.string+'-'+n.fret));
+    host.appendChild(renderBoard(Object.assign({
+      shapes:list, ghostNotes:ghost, faintNotes:faint, labelChord:ch,
+      dimOthers:focus, zoneShade: reg ? [reg.lo, reg.hi] : null
+    }, boardScale(), fretWindow(reg))));
+  } else {
+    /* one board per chord — the whole key, harmonised, stacked like the blueprint's pages */
+    const stack = document.createElement('div');
+    stack.className = 'stack';
+    CHORDS.forEach((c, i)=>{
+      const rows = list.filter(s=>s.chord===c.id);
+      const row = document.createElement('div'); row.className='stackrow';
+      const lab = document.createElement('div'); lab.className='stacklab';
+      lab.innerHTML = `<span class="n">${c.name}</span><span class="r">${c.roman}</span>` +
+                      `<span class="t">${c.tones.map(noteName).join(' ')}</span>` +
+                      `<span class="c">${rows.length} shape${rows.length===1?'':'s'}</span>`;
+      row.appendChild(lab);
+      row.appendChild(renderBoard({
+        shapes:rows,
+        ghostNotes:ghost,
+        faintNotes: chordToneMap(c,0,MAXFRET).filter(n=>!gk.has(n.string+'-'+n.fret)),
+        labelChord:c, dimOthers:focus,
+        zoneShade: reg ? [reg.lo, reg.hi] : null,
+        fw: compact()?40:60, openW: compact()?28:36, padL: compact()?24:26,
+        ss: compact()?22:25, r: compact()?9:10,
+        padT: i===0?48:26, padB: i===CHORDS.length-1?54:14,
+        brackets: i===0 ? 'top' : (i===CHORDS.length-1 ? 'bot' : false),
+        fretNums: i===CHORDS.length-1,
+        ...fretWindow(reg)
+      }));
+      stack.appendChild(row);
+    });
+    host.appendChild(stack);
+  }
+
+  document.getElementById('boardTitle').textContent =
+    (reg ? reg.label + ' region' : 'Whole neck') +
+    (ch ? '  ·  ' + ch.name : '  ·  all 7 diatonic triads');
+  const setTxt = state.set==='ALL' ? 'all four string sets' : 'strings '+SETS.find(s=>s.id===state.set).label.replace(/·/g,'–');
+  document.getElementById('boardNote').innerHTML =
+    `${list.length} shape${list.length===1?'':'s'} · ${setTxt}` +
+    (reg ? ` · frets ${reg.lo}–${reg.hi}` : '');
+}
+
+/* ============================================================
+   THE KEY ACROSS THE NECK
+   one three-string board per string set, every diatonic triad
+   of the key laid out in order up the neck
+   ============================================================ */
+/* Which inversion puts the tonic closest to the nut on this string set?
+   That is the run that starts at C without wasting half the neck. */
+function nutInversion(set){
+  const cs = SHAPES.filter(sh => sh.set===set.id && sh.chord==='d0')
+                   .sort((a,b)=>a.lo-b.lo);
+  return cs.length ? cs[0].inv : 'root';
+}
+
+/* The run always begins on the I chord and climbs from there. */
+function ladderShapes(set, inv){
+  const all = SHAPES.filter(sh => sh.set===set.id && sh.inv===inv)
+                    .sort((a,b)=>a.lo-b.lo);
+  const start = all.findIndex(sh => sh.chord==='d0');
+  return start < 0 ? all : all.slice(start);
+}
+
+function ladderBoard(set, first, last){
+  const wrap = document.createElement('div');
+  wrap.className = 'ladderrowbox';
+
+  const inv = state.ladder==='auto' ? nutInversion(set) : state.ladder;
+  const shapes = ladderShapes(set, inv);
+
+  const head = document.createElement('div');
+  head.className = 'ladderlab';
+  head.innerHTML = `<span class="n">strings ${set.label}</span>` +
+    `<span class="t">${set.blurb}</span>` +
+    `<span class="t2" style="color:${INV[inv].color}">${INV[inv].label} · starts fret ${shapes.length?shapes[0].lo:'–'}</span>`;
+  wrap.appendChild(head);
+
+  const reg = state.region==='ALL' ? null : REGIONS.find(r=>r.id===state.region);
+
+  wrap.appendChild(renderBoard({
+    stringSet: set.strings,
+    shapes,
+    chordTags: true,
+    faintNotes: scaleMap(0, MAXFRET).filter(n=>set.strings.includes(n.string)),
+    ghostNotes: [],
+    zoneShade: reg ? [reg.lo, reg.hi] : null,
+    fw: compact()?40:60, openW: compact()?28:36,
+    ss: compact()?26:30, r: compact()?10:11.5, padL: compact()?26:34,
+    padT:60, padB: last?94:30, numOffset:27,
+    brackets: last, bracketsBelow: true,
+    fretNums: last
+  }));
+  return wrap;
+}
+
+function renderKeySection(){
+  const host = document.getElementById('keyboard');
+  host.innerHTML = '';
+  const sets = state.set==='ALL' ? SETS : SETS.filter(s=>s.id===state.set);
+  sets.forEach((set,i)=> host.appendChild(ladderBoard(set, i===0, i===sets.length-1)));
+
+  const reg = state.region==='ALL' ? null : REGIONS.find(r=>r.id===state.region);
+  const how = state.ladder==='auto'
+    ? `each set uses whichever inversion puts <b>${TONIC.name}</b> nearest the nut`
+    : `all in <b style="color:${INV[state.ladder].color}">${INV[state.ladder].label.toLowerCase()}</b>`;
+  document.getElementById('keyNote').innerHTML =
+    `starts on <b>${TONIC.name}</b> and climbs — ${CHORDS.map(c=>c.name).join(' · ')} · ${TONIC.name} … · ${how}` +
+    (reg ? ` · ${reg.label} zone shaded` : '');
+}
+
+function setKey(id){
+  state.key = id;
+  rebuildKey(id);
+  state.region = 'ALL';          // zone ids are rebuilt per key
+  render();
+}
+
+/* ============================================================
+   URL STATE  —  every view is bookmarkable
+   #key=G&chord=d3&zone=E1&set=234&inv=root,2nd&lab=nn&ghost=0&seq=1st
+   Zones are addressed by form+index (E1 = the second E-shape zone up
+   the neck) rather than by internal id, so a bookmark survives a rebuild.
+   ============================================================ */
+function zoneKey(r){
+  const i = REGIONS.filter(x=>x.form===r.form).indexOf(r);
+  return r.form + i;
+}
+function zoneFromKey(k){
+  if(!k || k==='ALL') return 'ALL';
+  const form = k[0], i = parseInt(k.slice(1),10) || 0;
+  const match = REGIONS.filter(x=>x.form===form)[i];
+  return match ? match.id : 'ALL';
+}
+
+let applyingHash = false;
+
+function writeHash(){
+  if(applyingHash) return;
+  const reg = state.region==='ALL' ? 'ALL'
+            : (r=>r?zoneKey(r):'ALL')(REGIONS.find(r=>r.id===state.region));
+  const invs = ['root','1st','2nd'].filter(k=>state.invs.has(k));
+  const parts = [];
+  if(state.key   !== 'C')    parts.push('key='+state.key);
+  if(state.chord !== 'd0')   parts.push('chord='+state.chord);
+  if(reg         !== 'ALL')  parts.push('zone='+reg);
+  if(state.set   !== '123')  parts.push('set='+state.set);
+  if(invs.length !== 3)      parts.push('inv='+invs.join(','));
+  if(state.labels!== 'iv')   parts.push('lab='+state.labels);
+  if(state.ghost !== true)   parts.push('ghost=0');
+  if(state.ladder!== 'auto') parts.push('seq='+state.ladder);
+  const h = parts.join('&');
+  const url = location.pathname + location.search + (h ? '#'+h : '');
+  history.replaceState(null, '', url);   // replace, so Back leaves the page
+}
+
+function readHash(){
+  const raw = location.hash.replace(/^#/,'');
+  if(!raw) return;
+  applyingHash = true;
+  const q = {};
+  for(const kv of raw.split('&')){
+    const i = kv.indexOf('=');
+    if(i>0) q[decodeURIComponent(kv.slice(0,i))] = decodeURIComponent(kv.slice(i+1));
+  }
+  if(q.key && KEYS.some(k=>k.id===q.key)) state.key = q.key;
+  rebuildKey(state.key);
+  if(q.chord && (q.chord==='ALL' || CHORDS.some(c=>c.id===q.chord))) state.chord = q.chord;
+  state.region = zoneFromKey(q.zone);
+  if(q.set && (q.set==='ALL' || SETS.some(x=>x.id===q.set))) state.set = q.set;
+  if(q.inv){
+    const picked = q.inv.split(',').filter(k=>INV[k]);
+    if(picked.length) state.invs = new Set(picked);
+  }
+  if(q.lab==='nn' || q.lab==='iv') state.labels = q.lab;
+  if(q.ghost==='0') state.ghost = false;
+  if(q.seq && (q.seq==='auto' || INV[q.seq])) state.ladder = q.seq;
+  applyingHash = false;
+}
+
+function renderChrome(){
+  const k = KEY.name;
+  document.title = `Triads Across the Neck — Key of ${k}`;
+  document.getElementById('pageTitle').textContent = `Triads Across the Neck — Key of ${k}`;
+  document.getElementById('lede').innerHTML =
+    `Every diatonic triad in <b>${k} major</b>, in all three inversions, on the four three-string groups. ` +
+    `The top diagram isolates one chord — or the whole key, one neck per chord. The lower diagram lays the key ` +
+    `out as a single run up the neck so you can see how the chords connect. Change key at any time: the CAGED ` +
+    `zone map, the note spelling and every shape are recalculated.`;
+  document.getElementById('legendGhost').textContent = `(the ${k} grip anchoring that zone)`;
+  document.getElementById('runList').textContent = CHORDS.map(c=>c.name).join(', ') + ', ' + TONIC.name;
+  document.getElementById('oneFourFive').textContent =
+    [CHORDS[0],CHORDS[3],CHORDS[4]].map(c=>c.name).join(', ');
+  const rows = REGIONS.map(r=>
+    `<tr><td><b>${r.label}</b></td><td>${r.grip[0]}–${r.grip[1]}</td><td>${r.lo}–${r.hi}</td></tr>`).join('');
+  document.getElementById('zoneTable').innerHTML =
+    `<table class="zones"><tr><th>Zone</th><th>${k} grip frets</th><th>Zone window</th></tr>${rows}</table>`;
+}
+
+function ctlSummary(){
+  const ch  = state.chord==='ALL' ? 'all 7' : CHORDS.find(c=>c.id===state.chord).name;
+  const reg = state.region==='ALL' ? 'whole neck'
+            : (REGIONS.find(r=>r.id===state.region)||{}).label || 'whole neck';
+  const set = state.set==='ALL' ? 'all sets' : SETS.find(s=>s.id===state.set).label;
+  return `${KEY.name} · ${ch} · ${reg} · ${set}`;
+}
+
+function render(){
+  const list = filtered();
+  buildControls();
+  document.getElementById('ctlSummary').textContent = ctlSummary();
+  renderChrome();
+  renderBoardSection(list);
+  renderKeySection();
+  document.getElementById('count').innerHTML = `<b>${list.length}</b> shape${list.length===1?'':'s'} shown`;
+  document.getElementById('boardEmpty').style.display = list.length ? 'none' : 'block';
+  writeHash();
+}
+
+const ctlEl = document.getElementById('controls');
+document.getElementById('ctlToggle').addEventListener('click', ()=>{
+  const open = ctlEl.classList.toggle('collapsed') === false;
+  document.getElementById('ctlToggle').setAttribute('aria-expanded', String(open));
+});
+
+rebuildKey(state.key);
+readHash();
+render();
+addEventListener('hashchange', ()=>{ readHash(); render(); });
+
+/* offline shell — file:// has no service workers, so guard it */
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){
+  addEventListener('load', ()=> navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+
+let wasCompact = compact(), rt;
+addEventListener('resize', ()=>{
+  clearTimeout(rt);
+  rt = setTimeout(()=>{ if(compact() !== wasCompact){ wasCompact = compact(); render(); } }, 150);
+});
+</script>
+</body>
+</html>
