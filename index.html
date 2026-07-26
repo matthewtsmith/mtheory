@@ -89,6 +89,31 @@
   .legend{display:flex;gap:14px;flex-wrap:wrap;align-items:center;padding:8px 2px 4px;font-size:12.5px;color:var(--ink-2)}
   .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
   .legend .gh{border:1.5px solid #b6bcc7;background:#eef0f4;border-radius:50%}
+  .legend .sc{border:1.6px solid #8e96a3;background:#fbfcfd;border-radius:50%}
+
+  /* ---------- progression: raise a shape out of the stack ---------- */
+  #boxSection [data-uid]{cursor:pointer}
+  /* The board keeps its natural width and the list is given a readable basis,
+     so the flex line wraps by itself when the two no longer fit — beside the
+     board at a wide viewport, below it at a narrow one, with no measuring in
+     JavaScript. */
+  .boxlayout{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:flex-start}
+  .boxlayout #boxBoard{flex:0 0 auto}
+  #boxList{flex:1 1 236px;display:flex;flex-wrap:wrap;align-content:flex-start;
+    gap:6px;margin-top:6px}
+  .crow{
+    font:inherit;font-size:13px;flex:1 1 196px;
+    display:flex;align-items:center;gap:8px;text-align:left;
+    padding:6px 10px;border:1px solid var(--line);border-radius:8px;
+    background:#fff;color:var(--ink-2);cursor:pointer;
+  }
+  .crow:hover{border-color:#b9bec9}
+  .crow[aria-pressed="true"]{box-shadow:inset 0 0 0 1px currentColor}
+  .crow i{width:12px;height:12px;border-radius:50%;flex:none}
+  .crow .st{font-size:14px;font-weight:800;color:var(--ink-3)}
+  .crow .nm{font-weight:800;color:var(--ink)}
+  .crow .rm{font-size:11.5px;font-weight:700;color:var(--ink-3)}
+  .crow .iv{margin-left:auto;font-size:11.5px;color:var(--ink-3)}
 
   svg{display:block}
   svg text{font-family:inherit}
@@ -250,6 +275,37 @@
     <div id="keyboard"></div>
   </section>
 
+  <!-- A PROGRESSION IN ONE POSITION -->
+  <section class="panel boardcard" id="boxSection">
+    <div class="boardhead">
+      <h2>The vertical chords within a key</h2>
+      <div class="note" id="boxNote"></div>
+    </div>
+    <div class="ctlrow">
+      <div class="ctllabel">Progression</div>
+      <div class="chips" id="progChips"></div>
+    </div>
+    <div class="ctlrow" id="customRow" style="display:none">
+      <div class="ctllabel">Build it</div>
+      <div class="chips" id="customChips"></div>
+    </div>
+    <div class="ctlrow">
+      <div class="ctllabel">Show</div>
+      <div class="chips" id="showChips"></div>
+    </div>
+    <div class="boxlayout">
+      <div id="boxBoard"></div>
+      <div id="boxList"></div>
+    </div>
+    <div class="legend">
+      <span>Colour is the chord — see the list</span>
+      <span>1 · 2 · 3 borders round a dot = root · 1st · 2nd inversion</span>
+      <span><i class="sc"></i>Scale tone — improvise here</span>
+      <span><i class="gh"></i>CAGED shape behind</span>
+      <span>①②③ route order · hover or tap a shape to bring it to the front</span>
+    </div>
+  </section>
+
   <details class="how panel">
     <summary>How to use this — and how the regions are defined</summary>
     <div class="body">
@@ -262,6 +318,7 @@
       <ul>
         <li><b>Top — one chord at a time.</b> Pick a chord and see all of its shapes; pick <b>All 7</b> and you get one neck per chord, stacked, so you can compare where each chord sits in the same zone.</li>
         <li><b>Bottom — the key across the neck.</b> One three-string neck per string set. The run always <b>starts on the tonic</b> and climbs — I, ii, iii, IV, V, vi, vii°, I … Every shape in a run is the same inversion, so each chord sits one step above the last and the whole pattern repeats at the 12th fret. <i>Start at the nut</i> picks, per string set, whichever inversion puts the tonic closest to open position — so you always begin at the bottom of the neck. Force a specific inversion instead and the run starts wherever that inversion's tonic actually lives.</li>
+        <li><b>Below that — a progression in one position.</b> Pick a CAGED region and a progression, and the diagram shows the triads for it inside that one stretch of neck, numbered in the order you play them. The route always stays on a single string set and takes whichever inversion is nearest, so your hand barely moves — about a fret per finger between chords. The outlined dots are the rest of the scale in that box: the notes to improvise with between the chords. In this diagram alone, <b>colour tells you which chord</b> a note belongs to rather than which inversion — with four chords in six frets, following one chord through the tangle is the job that matters. Inversion moves to the border count: one, two or three borders, counting the dot itself. A note two or more chords share is split into a wedge each, so no chord ever disappears behind another. Hover or tap any shape — or any row of the chord list — to bring it to the front; tapping pins it there.</li>
       </ul>
 
       <h4>A practice order that works</h4>
@@ -269,6 +326,7 @@
         <li>Start on the lower diagram, one string set, <i>Start at the nut</i>. Play the run up from the tonic: <b id="runList"></b>. Then back down. Say the chord names out loud as you go.</li>
         <li>Repeat it forcing each of the three inversions. Three runs and you own that string set.</li>
         <li>Now select a zone. Play <b>I – IV – V</b> (<span id="oneFourFive"></span>) inside the shaded band only — you will only ever move a fret or two.</li>
+        <li>Then work the loop this page was built for: stay in that zone, play the numbered route for <b>I – V – vi – IV</b>, and fill the gaps between chords with the outlined scale tones before landing on the next triad. Keep <b>CAGED shape behind</b> on so you always know which grip you are sitting in.</li>
         <li>Same box, harmonise the whole scale without leaving it. This is the single highest-value drill on the page.</li>
         <li>Then fix the chord and step through the zones instead — same chord, five places. That is the blueprint's "the tonic in all 5 CAGED shapes and back again."</li>
         <li>Switch labels to note names once the interval shapes feel automatic. Being able to name every dot is what turns shapes into fretboard fluency.</li>
@@ -278,7 +336,7 @@
       <h4>Reading the shapes</h4>
       <ul>
         <li>Inversion is named by the <em>lowest-sounding</em> note: root position starts on 1, 1st inversion starts on the 3rd, 2nd inversion starts on the 5th.</li>
-        <li>A note drawn in black belongs to two shapes at once — very common where string sets overlap, and a good thing to notice: it is a pivot between two grips.</li>
+        <li>In the top two diagrams, a note drawn in black belongs to two shapes at once — very common where string sets overlap, and a good thing to notice: it is a pivot between two grips.</li>
         <li>On any one string set the three inversions repeat every 12 frets, so learning three shapes covers the whole neck.</li>
         <li>The 1-2-3 and 2-3-4 sets sit well for comping and melodic playing; 3-4-5 and 4-5-6 are your bass-register voicings and give you the same harmony under a solo.</li>
         <li>B diminished (vii°) is the odd one out — flat 3rd <em>and</em> flat 5th. It behaves like a G7 without the root, so it wants to resolve to C.</li>
@@ -388,6 +446,14 @@ function buildChords(key, spell){
     };
   });
 }
+function progDegrees(){
+  if(state.progPreset === 'custom') return state.prog.map(id => CHORDS.findIndex(c => c.id === id));
+  return (PROGS.find(p => p.id === state.progPreset) || PROGS[0]).deg.slice();
+}
+function progChordIds(){
+  if(state.progPreset === 'custom') return state.prog.slice();
+  return progDegrees().map(d => CHORDS[d].id);
+}
 
 let KEY, SPELL, SCALE, CHORDS, TONIC, REGIONS, SHAPES;
 
@@ -403,11 +469,77 @@ const SETS = [
   {id:'456', label:'4·5·6', strings:[3,4,5], blurb:'bottom three strings'},
 ];
 
+/* Common progressions, as scale degrees. Order matters: the route is solved
+   as a loop in this order, and Phase 2 steps through it at tempo. */
+const PROGS = [
+  {id:'p1', label:'I–V–vi–IV',    deg:[0,4,5,3]},
+  {id:'p2', label:'I–IV–V',       deg:[0,3,4]},
+  {id:'p3', label:'ii–V–I',       deg:[1,4,0]},
+  {id:'p4', label:'I–vi–IV–V',    deg:[0,5,3,4]},
+  {id:'p5', label:'12-bar blues', deg:[0,3,0,4,3,0]},
+];
+
 const INV = {
   root:{key:'root', label:'Root position', short:'Root', color:'#2E8FE6', formula:'1·3·5'},
   '1st':{key:'1st', label:'1st inversion', short:'1st',  color:'#EE9422', formula:'3·5·1'},
   '2nd':{key:'2nd', label:'2nd inversion', short:'2nd',  color:'#2FAE64', formula:'5·1·3'},
 };
+
+/* Colour encodes which chord — not which inversion — but only in the
+   progression section. With four chords crowded into six frets, inversion
+   colour repeated what the tag already said and gave no help tracing one
+   chord through the tangle. One fixed hue per degree, independent of key, so
+   the board reads the same in every key. See
+   docs/superpowers/specs/2026-07-25-chord-colour-and-raise-design.md. */
+const DEG_COLOR = [
+  '#2E6FD9',   // I    blue
+  '#8A4FD0',   // ii   violet
+  '#12968E',   // iii  teal
+  '#D9822B',   // IV   amber
+  '#C93A3A',   // V    red
+  '#4C9A2A',   // vi   green
+  '#6B7280',   // vii° slate — the unstable chord, deliberately muted
+];
+function chordColor(chordId){
+  return DEG_COLOR[+String(chordId).slice(1)] || '#6B7280';
+}
+
+/* Inversion is the number of borders around a note, counting the dot itself,
+   so the dot's radius never changes and its interval label stays legible.
+   Rings sit outside it, 4px apart, with white between them. */
+const BORDERS = {root:1, '1st':2, '2nd':3};
+function ringRadii(r, inv){
+  const n = (BORDERS[inv] || 1) - 1;
+  return Array.from({length:n}, (_, i) => r + (i + 1) * 4);
+}
+
+/* One owner's slice of a note claimed by several chords, from twelve o'clock
+   clockwise. Returns null for a single owner so the caller draws a plain
+   circle: a full-turn arc has identical endpoints and renders as nothing. */
+function wedgePath(cx, cy, rad, i, k){
+  if(k < 2) return null;
+  const at = t => {
+    const a = -Math.PI / 2 + (2 * Math.PI * t) / k;
+    return (cx + rad * Math.cos(a)).toFixed(1) + ',' + (cy + rad * Math.sin(a)).toFixed(1);
+  };
+  const big = (2 * Math.PI) / k > Math.PI ? 1 : 0;
+  return `M${cx.toFixed(1)},${cy.toFixed(1)} L${at(i)} A${rad},${rad} 0 ${big} 1 ${at(i + 1)} Z`;
+}
+
+/* Which shapes claim each lit position, in draw order. Letting every shape
+   draw its own dots means the last one drawn wins, and a chord whose notes are
+   all shared disappears completely — observed with C in the default
+   I–V–vi–IV view. Splitting a shared note into one wedge per owner is what
+   keeps every chord visible. */
+function noteOwners(shapes){
+  const pos = new Map();
+  for(const sh of shapes) for(const n of sh.notes){
+    const k = n.string + '-' + n.fret;
+    if(!pos.has(k)) pos.set(k, {n, owners:[]});
+    pos.get(k).owners.push(sh);
+  }
+  return pos;
+}
 
 function ivLabel(pc, root, q){
   const d = (pc - root + 12) % 12;
@@ -456,6 +588,84 @@ function generate(){
   }
   return out;
 }
+/* ============================================================
+   ROUTE THROUGH A PROGRESSION, INSIDE ONE ZONE
+   ============================================================ */
+
+/* Shapes for one chord that fit wholly inside the zone, on one string set. */
+function boxCandidates(reg, setId, chordId){
+  return SHAPES.filter(sh =>
+    sh.set === setId && sh.chord === chordId &&
+    sh.lo >= reg.lo && sh.hi <= reg.hi);
+}
+
+/* How far the hand travels between two shapes. Notes are sorted by string,
+   so on a shared string set the entries line up one to one. */
+function moveCost(a, b){
+  let c = 0;
+  for(let i = 0; i < 3; i++) c += Math.abs(a.notes[i].fret - b.notes[i].fret);
+  return c;
+}
+
+/* Exact cheapest closed loop through the progression: every starting
+   candidate is tried, and each is completed by a dynamic program over the
+   remaining chords. Candidate counts are tiny — about one voicing per chord
+   per set inside a six-fret zone — so exhaustive is both cheap and correct.
+   A greedy walk is not sufficient: the locally nearest first move can strand
+   the loop into an expensive return leg. */
+function bestCycle(cands){
+  if(!cands.length || cands.some(c => !c.length)) return null;
+  let best = null;
+  for(const start of cands[0]){
+    let layer = new Map([[start, {c:0, p:[start]}]]);
+    for(let i = 1; i < cands.length; i++){
+      const next = new Map();
+      for(const cand of cands[i]){
+        let bc = Infinity, bp = null;
+        for(const [prev, st] of layer){
+          const c = st.c + moveCost(prev, cand);
+          if(c < bc){ bc = c; bp = st.p; }
+        }
+        if(bp) next.set(cand, {c:bc, p:[...bp, cand]});
+      }
+      layer = next;
+      if(!layer.size) return null;
+    }
+    for(const [last, st] of layer){
+      const total = st.c + moveCost(last, start);
+      if(!best || total < best.cost) best = {cost:total, path:st.p};
+    }
+  }
+  return best;
+}
+
+/* The route picks its own string set. A path free to roam all six strings
+   would hop from 4-5-6 to 1-2-3 between chords — minimal by distance, and
+   unplayable. SETS runs high to low, so a plain scan keeps the higher,
+   comping-range set when two tie. */
+function routeFor(reg){
+  const ids = progChordIds();
+  if(ids.length < 2) return {error:'Add at least two chords to see a route.'};
+  let best = null, missing = null;
+  for(const set of SETS){
+    const cands = ids.map(id => boxCandidates(reg, set.id, id));
+    const gap = cands.findIndex(c => !c.length);
+    if(gap >= 0){
+      if(!missing) missing = CHORDS.find(c => c.id === ids[gap]).name;
+      continue;
+    }
+    const r = bestCycle(cands);
+    if(r && (!best || r.cost < best.cost)) best = {cost:r.cost, path:r.path, set};
+  }
+  /* Reached when no single set carries the whole progression. Presets never
+     get here, but the neck-end zones are clamped to five frets, and in those
+     a long custom progression can genuinely run out of shapes. */
+  if(!best){
+    return {error:`No single string set carries this progression in this zone${missing ? ` — ${missing} is missing` : ''}. Showing all options.`};
+  }
+  return best;
+}
+
 function rebuildKey(keyId){
   KEY    = KEYS.find(k=>k.id===keyId) || KEYS[0];
   SPELL  = spellScale(KEY);
@@ -464,6 +674,11 @@ function rebuildKey(keyId){
   TONIC  = CHORDS[0];
   REGIONS= buildRegions(KEY);
   SHAPES = generate();
+  /* uids are just a per-key counter (see generate()), so 's3' under the old
+     key and 's3' under this one name unrelated shapes. A raise from before
+     the change must not silently land on whatever now wears that name. */
+  state.raisePin = null;
+  boxHover = null;
 }
 
 /* ============================================================
@@ -478,12 +693,46 @@ const state = {
   labels:'iv',      // 'iv' | 'nn'
   ghost:true,
   ladder:'auto',    // 'auto' = the inversion that puts C nearest the nut, else a fixed one
+  progPreset:'p1',  // a PROGS id, or 'custom'
+  prog:[],          // ordered chord ids, used only when progPreset === 'custom'
+  routeOnly:true,   // true = just the route's string set, false = every voicing
+  boxScale:true,    // show the scale tones to improvise over
+  raisePin:null,    // uid of the shape pinned to the top of the stack, if any
 };
 
 /* ============================================================
    FRETBOARD RENDERER
    ============================================================ */
 const PALE = '#e9ebef', PALE_TXT = '#a7adb8';
+const CIRCLED = ['①','②','③','④','⑤','⑥',
+                 '⑦','⑧','⑨','⑩','⑪','⑫'];
+
+/* Drop each label into the lowest row whose previous label has cleared.
+   Two-row alternation is fine across seventeen frets but collides badly
+   when eight labels crowd six. */
+function packTagRows(items){
+  const sorted = [...items].sort((a,b) => a.cx - b.cx);
+  const rowEnd = [];
+  const row = new Map();
+  for(const it of sorted){
+    const L = it.cx - it.w/2, R = it.cx + it.w/2;
+    let r = 0;
+    while(r < rowEnd.length && rowEnd[r] > L) r++;
+    rowEnd[r] = R;
+    row.set(it.uid, r);
+  }
+  return {row, rows:rowEnd.length};
+}
+
+/* dimOthers means "emphasise these, dim the rest". null emphasises (dims)
+   nothing; a single uid emphasises just that shape; a Set emphasises its
+   members — including the empty Set, which must dim nothing rather than
+   dim everything (an empty Set is still truthy in JS). */
+function isDimmed(focus, uid){
+  if(!focus) return false;
+  if(focus instanceof Set) return focus.size > 0 && !focus.has(uid);
+  return focus !== uid;
+}
 
 /* Narrow screens get a tighter neck, and — when a zone is selected —
    only that stretch of frets, so the shapes stay readable without
@@ -525,15 +774,41 @@ function renderBoard(opts){
     shapes:[], ghostNotes:[], faintNotes:[],
     brackets:true, fretNums:true, stringLabels:true,
     dimOthers:null, mini:false, zoneShade:null, labelChord:null,
-    stringSet:null, chordTags:false, numOffset:null, bracketsBelow:false
+    stringSet:null, chordTags:false, numOffset:null, bracketsBelow:false,
+    scaleNotes:[], stepBadges:null, tagPack:false,
+    colorBy:'inv', raised:null
   }, opts);
   if(o.numOffset===null) o.numOffset = o.mini ? 18 : 19;
   /* ROWS = which of the six strings this board actually draws, top to bottom */
   const ROWS = o.stringSet || [0,1,2,3,4,5];
   o.nRows = ROWS.length;
   const LAST = o.nRows - 1;
-  const g = boardGeom(o);
+  let g = boardGeom(o);
   const rowY = s => g.strY(ROWS.indexOf(s));
+
+  /* Pack the chord tags before the SVG box is sized, so padT can grow to fit
+     however many rows they need. fretX depends only on horizontal geometry,
+     so it is already correct here. */
+  const TAGROW = new Map();
+  if(o.tagPack && o.chordTags && o.shapes.length){
+    const items = o.shapes.map(sh => {
+      const cxs = sh.notes.map(n => g.fretX(n.fret));
+      const c   = CHORDS.find(c => c.id === sh.chord);
+      /* The badge tspan renders at font-size 16 (vs 14.5 for the name), so a
+         single characters-times-constant figure across the whole label
+         under-counts it — estimate the badge and name portions separately,
+         at each one's own font size, and sum them. */
+      const badges  = o.stepBadges && o.stepBadges.get(sh.uid);
+      const badgeW  = badges ? badges.length * 15.5 + 6 : 0;   // glyphs + trailing space
+      const nameW   = (c.name.length + c.roman.length) * 8.2;
+      const w   = badgeW + nameW + 26;
+      return {uid:sh.uid, cx:(Math.min(...cxs) + Math.max(...cxs)) / 2, w};
+    });
+    const packed = packTagRows(items);
+    for(const [uid, r] of packed.row) TAGROW.set(uid, r);
+    const need = 26 + packed.rows * 17;
+    if(need > o.padT){ o.padT = need; g = boardGeom(o); }
+  }
   const svg = svgEl('svg',{width:g.width, height:g.height, viewBox:`0 0 ${g.width} ${g.height}`});
 
   const layer = n => { const e=svgEl('g',{class:n}); svg.appendChild(e); return e; };
@@ -637,6 +912,20 @@ function renderBoard(opts){
     t.textContent = state.labels==='iv' ? n.iv : n.nn;
     lDots.appendChild(t);
   }
+  /* Scale tones in the window that no drawn triad claims. With the coloured
+     triad dots these complete the scale shape — they are what you improvise
+     over between chords, so they are outlined rather than near-invisible. */
+  for(const n of o.scaleNotes){
+    if(n.fret < g.f0 || n.fret > g.f1) continue;
+    const cx = g.fretX(n.fret), cy = rowY(n.string);
+    lDots.appendChild(svgEl('circle',{cx, cy, r:o.r-1.5, fill:'#fbfcfd',
+      stroke:'#8e96a3', 'stroke-width':1.6}));
+    const t = svgEl('text',{x:cx, y:cy+3.6, 'text-anchor':'middle',
+      'font-size':o.mini?8.5:10, 'font-weight':'700', fill:'#69707d'});
+    t.textContent = state.labels==='iv' ? n.iv : n.nn;
+    lDots.appendChild(t);
+  }
+
   /* -- ghost CAGED grip -- */
   for(const n of o.ghostNotes){
     if(n.fret<g.f0 || n.fret>g.f1) continue;
@@ -658,38 +947,71 @@ function renderBoard(opts){
 
   /* -- shapes: blob outlines, then one dot per position -- */
   const focus = o.dimOthers;
+  /* The progression board colours by chord and needs each shape addressable —
+     for raising it to the top, and for the sweep's proof that every chord
+     paints at least one dot. The two boards above stay on the inversion
+     colours and the flat, ungrouped output they have always produced. */
+  const chordMode = o.colorBy === 'chord';
+  const shapeG = new Map(), tagG = new Map();
   let tagRow = 0;
   const pos = new Map();   // "string-fret" -> {n, invs:Set, lit:bool}
   for(const sh of o.shapes){
-    const dim = focus && focus !== sh.uid;
-    const col = INV[sh.inv].color;
+    /* Raising already recedes everything else to one flat opacity, so the
+       route's own dimming must stand down — two levels of fade at once reads
+       as a rendering fault rather than an emphasis. */
+    const dim = chordMode && o.raised ? false : isDimmed(focus, sh.uid);
+    const col = chordMode ? chordColor(sh.chord) : INV[sh.inv].color;
+    let host = lBlob;
+    if(chordMode){
+      host = svgEl('g',{class:'shape','data-uid':sh.uid});
+      if(o.raised && sh.uid !== o.raised) host.setAttribute('opacity', 0.16);
+      lBlob.appendChild(host);
+      shapeG.set(sh.uid, host);
+    }
     const pts = sh.notes.map(n=>[g.fretX(n.fret), rowY(n.string)]);
     const d = 'M'+pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' L');
     const W = (o.r+8)*2;
     const mk = (w,stroke,op)=>svgEl('path',{d,fill:'none',stroke,'stroke-width':w,
       'stroke-linecap':'round','stroke-linejoin':'round','opacity':op});
-    lBlob.appendChild(mk(W,      col, dim?0.10:0.85));
-    lBlob.appendChild(mk(W-5.5,  '#ffffff', dim?0.55:1));
-    lBlob.appendChild(mk(W-5.5,  col, dim?0.04:0.13));
+    host.appendChild(mk(W,      col, dim?0.10:0.85));
+    host.appendChild(mk(W-5.5,  '#ffffff', dim?0.55:1));
+    host.appendChild(mk(W-5.5,  col, dim?0.04:0.13));
 
     if(o.chordTags){
       const cxs = sh.notes.map(n=>g.fretX(n.fret));
       const cx  = (Math.min(...cxs)+Math.max(...cxs))/2;
       const c   = CHORDS.find(c=>c.id===sh.chord);
       /* stagger consecutive names so neighbouring shapes' labels never touch */
-      const y = 18 + (tagRow++ % 2) * 17;
+      const y = 18 + (TAGROW.has(sh.uid) ? TAGROW.get(sh.uid) : (tagRow++ % 2)) * 17;
+      /* Route mode is the first caller to combine tags with dimming — match
+         the recession already used for a dimmed dot's own label (1 vs .32)
+         and a dimmed blob's stroke (.32 vs .10), rather than inventing new
+         opacity values just for the tag. */
+      let tHost = lTop;
+      if(chordMode){
+        tHost = svgEl('g',{class:'tag','data-uid':sh.uid});
+        if(o.raised && sh.uid !== o.raised) tHost.setAttribute('opacity', 0.16);
+        lTop.appendChild(tHost);
+        tagG.set(sh.uid, tHost);
+      }
       const t = svgEl('text',{x:cx, y, 'text-anchor':'middle',
-        'font-size':14.5,'font-weight':'800', fill:col});
+        'font-size':14.5,'font-weight':'800', fill:col, opacity: dim?0.32:1});
       const a = svgEl('tspan',{}); a.textContent = c.name; t.appendChild(a);
+      if(o.stepBadges && o.stepBadges.get(sh.uid)){
+        const z = svgEl('tspan',{'font-size':16,'font-weight':'800',fill:col});
+        z.textContent = o.stepBadges.get(sh.uid)
+          .map(i => CIRCLED[i] || `(${i+1})`).join('') + ' ';
+        t.insertBefore(z, a);
+      }
       const b = svgEl('tspan',{'font-size':10,'font-weight':'700',fill:'#b0b6c1',dx:3});
       b.textContent = c.roman; t.appendChild(b);
-      lTop.appendChild(t);
+      tHost.appendChild(t);
       const stemY = g.strY(0) - (o.r+3);
-      lTop.appendChild(svgEl('line',{x1:cx,y1:y+5,x2:cx,y2:stemY,
-        stroke:col, 'stroke-width':1.2, opacity:.32}));
+      tHost.appendChild(svgEl('line',{x1:cx,y1:y+5,x2:cx,y2:stemY,
+        stroke:col, 'stroke-width':1.2, opacity: dim?0.10:.32}));
     }
 
-    for(const n of sh.notes){
+    if(!chordMode) for(const n of sh.notes){
       const key = n.string+'-'+n.fret;
       let e = pos.get(key);
       if(!e){ e = {n, invs:new Set(), lit:false}; pos.set(key, e); }
@@ -697,20 +1019,66 @@ function renderBoard(opts){
       if(!dim){ e.lit = true; e.focusInv = sh.inv; }
     }
   }
-  for(const [,e] of pos){
-    const n = e.n;
-    const cx=g.fretX(n.fret), cy=rowY(n.string);
-    /* a note claimed by two different inversions gets a neutral dot —
-       the coloured ring around it tells you which shape you are in */
-    const col = focus && e.focusInv ? INV[e.focusInv].color
-              : e.invs.size===1     ? INV[[...e.invs][0]].color
-              : '#23272f';
-    const op  = e.lit ? 1 : 0.17;
-    lDots.appendChild(svgEl('circle',{cx,cy,r:o.r,fill:col,opacity:op}));
-    const t=svgEl('text',{x:cx,y:cy+3.8,'text-anchor':'middle','font-size':o.mini?9:10.5,
-      'font-weight':'800',fill:'#fff',opacity:e.lit?1:0.32});
-    t.textContent = state.labels==='iv' ? n.iv : n.nn;
-    lDots.appendChild(t);
+  /* Re-append so the raised shape and its label draw over the rest. */
+  if(chordMode && o.raised){
+    if(shapeG.has(o.raised)) lBlob.appendChild(shapeG.get(o.raised));
+    if(tagG.has(o.raised))   lTop.appendChild(tagG.get(o.raised));
+  }
+  if(chordMode){
+    for(const [,e] of noteOwners(o.shapes)){
+      const cx = g.fretX(e.n.fret), cy = rowY(e.n.string);
+      /* A raised chord claims its shared notes outright — the wedges give way
+         to a full disc — so its voicing reads as one shape rather than three
+         slivers. */
+      const claimed = o.raised && e.owners.some(s => s.uid === o.raised);
+      const own = claimed ? e.owners.filter(s => s.uid === o.raised) : e.owners;
+      const alpha = o.raised
+        ? (claimed ? 1 : 0.16)
+        : (e.owners.some(s => !isDimmed(focus, s.uid)) ? 1 : 0.17);
+      const k = own.length;
+      const disc = (rad, i, s, extra) => {
+        const at = Object.assign({opacity:alpha, 'data-uid':s.uid}, extra);
+        const d = wedgePath(cx, cy, rad, i, k);
+        return d ? svgEl('path', Object.assign({d}, at))
+                 : svgEl('circle', Object.assign({cx, cy, r:rad}, at));
+      };
+      /* Outermost ring first, across all owners: each ring is white-filled, so
+         drawing a big one after a small one would paint over it. */
+      const deepest = Math.max(...own.map(s => ringRadii(o.r, s.inv).length));
+      for(let j = deepest; j >= 1; j--) own.forEach((s, i) => {
+        const rads = ringRadii(o.r, s.inv);
+        if(rads.length < j) return;
+        lDots.appendChild(disc(rads[j-1], i, s,
+          {fill:'#fff', stroke:chordColor(s.chord), 'stroke-width':2.2}));
+      });
+      own.forEach((s, i) => lDots.appendChild(disc(o.r, i, s, {fill:chordColor(s.chord)})));
+      /* Intervals are relative to a chord, so a shared note can only show one
+         of them. Show the raised chord's own reading when there is one. */
+      const ln = claimed
+        ? own[0].notes.find(x => x.string === e.n.string && x.fret === e.n.fret)
+        : e.n;
+      const t = svgEl('text',{x:cx, y:cy+3.8, 'text-anchor':'middle',
+        'font-size':o.mini?9:10.5, 'font-weight':'800', fill:'#fff',
+        opacity:alpha, 'data-uid': claimed ? own[0].uid : e.owners[0].uid});
+      t.textContent = state.labels==='iv' ? ln.iv : ln.nn;
+      lDots.appendChild(t);
+    }
+  } else {
+    for(const [,e] of pos){
+      const n = e.n;
+      const cx=g.fretX(n.fret), cy=rowY(n.string);
+      /* a note claimed by two different inversions gets a neutral dot —
+         the coloured ring around it tells you which shape you are in */
+      const col = focus && e.focusInv ? INV[e.focusInv].color
+                : e.invs.size===1     ? INV[[...e.invs][0]].color
+                : '#23272f';
+      const op  = e.lit ? 1 : 0.17;
+      lDots.appendChild(svgEl('circle',{cx,cy,r:o.r,fill:col,opacity:op}));
+      const t=svgEl('text',{x:cx,y:cy+3.8,'text-anchor':'middle','font-size':o.mini?9:10.5,
+        'font-weight':'800',fill:'#fff',opacity:e.lit?1:0.32});
+      t.textContent = state.labels==='iv' ? n.iv : n.nn;
+      lDots.appendChild(t);
+    }
   }
   return svg;
 }
@@ -756,7 +1124,10 @@ function chip(label, sub, pressed, onClick, cls){
   const b=document.createElement('button');
   b.className='chip'+(cls?' '+cls:'');
   b.type='button';
-  b.setAttribute('aria-pressed', pressed?'true':'false');
+  /* pressed === null marks an action chip (fires a one-off action rather than
+     reflecting a toggle state) — leave aria-pressed off it entirely, or a
+     screen reader announces it as a toggle stuck at "not pressed". */
+  if(pressed !== null) b.setAttribute('aria-pressed', pressed?'true':'false');
   b.innerHTML = label + (sub?` <span class="sub">${sub}</span>`:'');
   b.addEventListener('click', onClick);
   return b;
@@ -812,6 +1183,42 @@ function buildControls(){
   const gb = chip('CAGED shape behind','', state.ghost, ()=>{state.ghost=!state.ghost;render();},'seg');
   gb.style.marginLeft='14px';
   dc.appendChild(gb);
+}
+
+function buildBoxControls(){
+  const pc = document.getElementById('progChips'); pc.innerHTML='';
+  PROGS.forEach(p=>{
+    pc.appendChild(chip(p.label, p.deg.map(d=>CHORDS[d].name).join(' '),
+      state.progPreset===p.id, ()=>{ state.progPreset=p.id; render(); }));
+  });
+  pc.appendChild(chip('Custom','build your own', state.progPreset==='custom',
+    ()=>{ state.progPreset='custom'; render(); }));
+
+  const row = document.getElementById('customRow');
+  row.style.display = state.progPreset==='custom' ? 'flex' : 'none';
+  if(state.progPreset==='custom'){
+    const cc = document.getElementById('customChips'); cc.innerHTML='';
+    const seq = document.createElement('span');
+    seq.className = 'count';
+    seq.style.minWidth = '120px';
+    seq.innerHTML = state.prog.length
+      ? '<b>' + state.prog.map(id=>CHORDS.find(c=>c.id===id).roman).join(' → ') + '</b>'
+      : 'empty';
+    cc.appendChild(seq);
+    CHORDS.forEach(c=>{
+      cc.appendChild(chip(c.roman, c.name, null, ()=>{ state.prog.push(c.id); render(); }));
+    });
+    cc.appendChild(chip('Undo','', null, ()=>{ state.prog.pop(); render(); }));
+    cc.appendChild(chip('Clear','', null, ()=>{ state.prog=[]; render(); }));
+  }
+
+  const sc = document.getElementById('showChips'); sc.innerHTML='';
+  sc.appendChild(chip('Route','smoothest path', state.routeOnly,
+    ()=>{ state.routeOnly=true; render(); }));
+  sc.appendChild(chip('All options','every voicing', !state.routeOnly,
+    ()=>{ state.routeOnly=false; render(); }));
+  sc.appendChild(chip('Scale','improvise here', state.boxScale,
+    ()=>{ state.boxScale=!state.boxScale; render(); }));
 }
 
 function ghostNotesFor(reg){
@@ -948,6 +1355,180 @@ function renderKeySection(){
     (reg ? ` · ${reg.label} zone shaded` : '');
 }
 
+/* Raising a shape to the top. Hover is the quick read; a click pins it, which
+   is the only version of this that works on touch. One at a time, and the pin
+   wins — a stray hover must not steal it. */
+let boxHover = null;
+function raiseTarget(pin, hover){ return pin || hover || null; }
+function effectiveRaise(){ return raiseTarget(state.raisePin, boxHover); }
+/* A raise can outlive its shape — the zone or progression can change what is
+   drawn without the uid space itself being invalidated (that case is handled
+   at the source, in rebuildKey). Drop it rather than rendering a target that
+   is not there. */
+function staleRaise(uid, all){ return uid && all.some(s => s.uid === uid) ? uid : null; }
+function setRaise(pin, hover){
+  const before = effectiveRaise(), pinBefore = state.raisePin;
+  if(pin !== undefined)   state.raisePin = pin;
+  if(hover !== undefined) boxHover = hover;
+  /* Re-render this section alone: a six-fret board is a few dozen elements, so
+     redrawing beats hand-patching opacities, and the boards above — and the
+     hash — are never touched. */
+  /* The pin also changes the list's pressed state, which the effective raise
+     alone does not see: clicking what you were already hovering. */
+  if(effectiveRaise() !== before || state.raisePin !== pinBefore) renderBoxSection();
+}
+
+/* One row per drawn voicing, in the order you play them. Rows are voicings and
+   not chords because in All options a chord has several, each separately
+   raisable — which is also why each row names its own inversion. */
+function chordListRows(shapes, routePath, ids){
+  const steps = new Map();
+  (routePath || []).forEach((sh, i) => {
+    if(!steps.has(sh.uid)) steps.set(sh.uid, []);
+    steps.get(sh.uid).push(i);
+  });
+  /* First appearance wins: the 12-bar blues names I three times, and the row
+     for a I voicing belongs at the front, not at its last mention. */
+  const order = new Map();
+  ids.forEach((id, i) => { if(!order.has(id)) order.set(id, i); });
+  const rank = id => order.has(id) ? order.get(id) : ids.length;
+  return [...shapes]
+    .sort((a, b) => rank(a.chord) - rank(b.chord) || a.lo - b.lo || a.set.localeCompare(b.set))
+    .map(sh => {
+      const c = CHORDS.find(c => c.id === sh.chord);
+      return {
+        uid: sh.uid, color: chordColor(sh.chord), steps: steps.get(sh.uid) || [],
+        name: c.name, roman: c.roman, inv: INV[sh.inv].short,
+      };
+    });
+}
+
+function renderChordList(rows){
+  const host = document.getElementById('boxList');
+  host.innerHTML = '';
+  const raised = effectiveRaise();
+  for(const r of rows){
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'crow';
+    b.setAttribute('data-uid', r.uid);
+    b.setAttribute('aria-pressed', String(state.raisePin === r.uid));
+    b.innerHTML =
+      `<i style="background:${r.color}"></i>` +
+      `<span class="st">${r.steps.map(i => CIRCLED[i] || `(${i+1})`).join('')}</span>` +
+      `<span class="nm">${r.name}</span><span class="rm">${r.roman}</span>` +
+      `<span class="iv">${r.inv}</span>`;
+    if(raised === r.uid) b.style.borderColor = r.color;
+    host.appendChild(b);
+  }
+}
+
+/* ============================================================
+   A PROGRESSION IN ONE POSITION
+   one six-string board, cropped to the zone, with the cheapest
+   voice-led route through the progression drawn on top
+   ============================================================ */
+function renderBoxSection(){
+  const host = document.getElementById('boxBoard');
+  const note = document.getElementById('boxNote');
+  const list = document.getElementById('boxList');
+  host.innerHTML = '';
+  list.innerHTML = '';
+
+  const say = msg => {
+    const p = document.createElement('div');
+    p.className = 'empty';
+    p.textContent = msg;
+    host.appendChild(p);
+  };
+
+  const reg = state.region==='ALL' ? null : REGIONS.find(r=>r.id===state.region);
+  if(!reg){
+    note.textContent = 'no zone selected';
+    say('Pick a CAGED region above to see the key in one hand position.');
+    return;
+  }
+
+  const ids   = progChordIds();
+  const route = routeFor(reg);
+
+  if(ids.length < 2){
+    note.innerHTML = `${reg.label} · frets ${reg.lo}–${reg.hi}`;
+    say(route.error || 'Add at least two chords to see a route.');
+    return;
+  }
+
+  /* Alternatives are only useful on the set you are actually playing;
+     voicings on the other three bury the board and leave the scale layer
+     nowhere to render. "All options" is the deliberate survey mode. */
+  const usingRoute = state.routeOnly && !route.error;
+  const shown = usingRoute ? [route.set] : SETS;
+  const all = [];
+  for(const set of shown) for(const id of ids){
+    for(const sh of boxCandidates(reg, set.id, id)) if(!all.includes(sh)) all.push(sh);
+  }
+
+  if(!all.length){
+    note.innerHTML = `${reg.label} · frets ${reg.lo}–${reg.hi}`;
+    say('Nothing to show for that progression in this zone.');
+    return;
+  }
+
+  /* The drawn set changes with the zone and the progression even within one
+     key, so a raise can point at a shape no longer on the board. */
+  state.raisePin = staleRaise(state.raisePin, all);
+  boxHover        = staleRaise(boxHover, all);
+  const raised = effectiveRaise();
+
+  const badges = new Map();
+  if(usingRoute) route.path.forEach((sh,i)=>{
+    if(!badges.has(sh.uid)) badges.set(sh.uid, []);
+    badges.get(sh.uid).push(i);
+  });
+
+  note.innerHTML =
+    `${reg.label} · frets ${reg.lo}–${reg.hi} · ` +
+    (route.error
+      ? `<b>${route.error}</b>`
+      : `route on strings <b>${route.set.label}</b> · <b>${(route.cost/ids.length).toFixed(1)}</b> frets of movement per change`) +
+    ` · ${all.length} shape${all.length===1?'':'s'} in the box`;
+
+  const ghost = ghostNotesFor(reg);
+  const taken = new Set();
+  for(const sh of all) for(const n of sh.notes) taken.add(n.string+'-'+n.fret);
+  for(const n of ghost) taken.add(n.string+'-'+n.fret);
+  const scale = state.boxScale
+    ? scaleMap(reg.lo, reg.hi).filter(n => !taken.has(n.string+'-'+n.fret))
+    : [];
+
+  /* Six frets wide, so it can carry a bigger grid than the whole-neck
+     boards. numOffset and padB follow the dot radius, or the fret numbers
+     end up underneath the dots. */
+  const sc = boardScale();
+  if(!compact()){ sc.fw = 88; sc.ss = 44; sc.r = 15; sc.openW = 44; }
+
+  host.appendChild(renderBoard(Object.assign(sc, {
+    stringSet:[0,1,2,3,4,5],
+    colorBy:'chord',
+    raised,
+    shapes: all,
+    dimOthers: usingRoute ? new Set(route.path.map(s=>s.uid)) : null,
+    stepBadges: usingRoute ? badges : null,
+    ghostNotes: ghost,
+    faintNotes: [],
+    scaleNotes: scale,
+    chordTags:true,
+    tagPack:true,
+    fretNums:true,
+    brackets:false,
+    zoneShade:null,
+    padT:62, padB:sc.r+30, numOffset:sc.r+17,
+    fromFret:reg.lo, toFret:reg.hi
+  })));
+
+  renderChordList(chordListRows(all, usingRoute ? route.path : null, ids));
+}
+
 function setKey(id){
   state.key = id;
   rebuildKey(id);
@@ -974,8 +1555,9 @@ function zoneFromKey(k){
 
 let applyingHash = false;
 
-function writeHash(){
-  if(applyingHash) return;
+/* The pure half of writeHash: which key/value pairs describe the current
+   state. Split out so it can be tested without a location or a history. */
+function hashParts(){
   const reg = state.region==='ALL' ? 'ALL'
             : (r=>r?zoneKey(r):'ALL')(REGIONS.find(r=>r.id===state.region));
   const invs = ['root','1st','2nd'].filter(k=>state.invs.has(k));
@@ -988,20 +1570,26 @@ function writeHash(){
   if(state.labels!== 'iv')   parts.push('lab='+state.labels);
   if(state.ghost !== true)   parts.push('ghost=0');
   if(state.ladder!== 'auto') parts.push('seq='+state.ladder);
-  const h = parts.join('&');
+  if(state.progPreset !== 'p1'){
+    parts.push('prog=' + (state.progPreset==='custom'
+      ? 'c:'+state.prog.join(',')
+      : state.progPreset));
+  }
+  if(!state.routeOnly) parts.push('route=0');
+  if(!state.boxScale)  parts.push('scale=0');
+  return parts;
+}
+
+function writeHash(){
+  if(applyingHash) return;
+  const h = hashParts().join('&');
   const url = location.pathname + location.search + (h ? '#'+h : '');
   history.replaceState(null, '', url);   // replace, so Back leaves the page
 }
 
-function readHash(){
-  const raw = location.hash.replace(/^#/,'');
-  if(!raw) return;
-  applyingHash = true;
-  const q = {};
-  for(const kv of raw.split('&')){
-    const i = kv.indexOf('=');
-    if(i>0) q[decodeURIComponent(kv.slice(0,i))] = decodeURIComponent(kv.slice(i+1));
-  }
+/* The pure half of readHash: apply an already-parsed query object to the
+   state. Testable without a location. */
+function applyHash(q){
   if(q.key && KEYS.some(k=>k.id===q.key)) state.key = q.key;
   rebuildKey(state.key);
   if(q.chord && (q.chord==='ALL' || CHORDS.some(c=>c.id===q.chord))) state.chord = q.chord;
@@ -1014,6 +1602,28 @@ function readHash(){
   if(q.lab==='nn' || q.lab==='iv') state.labels = q.lab;
   if(q.ghost==='0') state.ghost = false;
   if(q.seq && (q.seq==='auto' || INV[q.seq])) state.ladder = q.seq;
+  if(q.prog){
+    if(q.prog.startsWith('c:')){
+      const ids = q.prog.slice(2).split(',').filter(id => CHORDS.some(c=>c.id===id));
+      if(ids.length){ state.progPreset = 'custom'; state.prog = ids; }
+    } else if(PROGS.some(p=>p.id===q.prog)){
+      state.progPreset = q.prog;
+    }
+  }
+  if(q.route==='0') state.routeOnly = false;
+  if(q.scale==='0') state.boxScale  = false;
+}
+
+function readHash(){
+  const raw = location.hash.replace(/^#/,'');
+  if(!raw) return;
+  applyingHash = true;
+  const q = {};
+  for(const kv of raw.split('&')){
+    const i = kv.indexOf('=');
+    if(i>0) q[decodeURIComponent(kv.slice(0,i))] = decodeURIComponent(kv.slice(i+1));
+  }
+  applyHash(q);
   applyingHash = false;
 }
 
@@ -1051,32 +1661,55 @@ function render(){
   renderChrome();
   renderBoardSection(list);
   renderKeySection();
+  buildBoxControls();
+  renderBoxSection();
   document.getElementById('count').innerHTML = `<b>${list.length}</b> shape${list.length===1?'':'s'} shown`;
   document.getElementById('boardEmpty').style.display = list.length ? 'none' : 'block';
   writeHash();
 }
 
-const ctlEl = document.getElementById('controls');
-document.getElementById('ctlToggle').addEventListener('click', ()=>{
-  const open = ctlEl.classList.toggle('collapsed') === false;
-  document.getElementById('ctlToggle').setAttribute('aria-expanded', String(open));
-});
+/* Everything below touches the DOM, so it only runs in a browser. Guarding it
+   lets the test harness evaluate this script under Node. */
+if (typeof document !== 'undefined') {
+  const ctlEl = document.getElementById('controls');
+  document.getElementById('ctlToggle').addEventListener('click', ()=>{
+    const open = ctlEl.classList.toggle('collapsed') === false;
+    document.getElementById('ctlToggle').setAttribute('aria-expanded', String(open));
+  });
 
-rebuildKey(state.key);
-readHash();
-render();
-addEventListener('hashchange', ()=>{ readHash(); render(); });
+  /* Delegated, because the section redraws itself on every raise: listeners
+     bound to individual shapes would be thrown away with them. */
+  const boxSec = document.getElementById('boxSection');
+  const uidAt = t => {
+    const e = t && t.closest ? t.closest('[data-uid]') : null;
+    return e ? e.getAttribute('data-uid') : null;
+  };
+  boxSec.addEventListener('pointerover', e => setRaise(undefined, uidAt(e.target)));
+  boxSec.addEventListener('pointerleave', () => setRaise(undefined, null));
+  boxSec.addEventListener('click', e => {
+    const uid = uidAt(e.target);
+    /* Clear the hover half too: a tap leaves the pointer sitting over the shape
+       with no pointerleave to follow, so an un-pin would otherwise be undone
+       instantly by its own stale hover. */
+    setRaise(uid && state.raisePin !== uid ? uid : null, null);
+  });
 
-/* offline shell — file:// has no service workers, so guard it */
-if('serviceWorker' in navigator && location.protocol.startsWith('http')){
-  addEventListener('load', ()=> navigator.serviceWorker.register('sw.js').catch(()=>{}));
+  rebuildKey(state.key);
+  readHash();
+  render();
+  addEventListener('hashchange', ()=>{ readHash(); render(); });
+
+  /* offline shell — file:// has no service workers, so guard it */
+  if('serviceWorker' in navigator && location.protocol.startsWith('http')){
+    addEventListener('load', ()=> navigator.serviceWorker.register('sw.js').catch(()=>{}));
+  }
+
+  let wasCompact = compact(), rt;
+  addEventListener('resize', ()=>{
+    clearTimeout(rt);
+    rt = setTimeout(()=>{ if(compact() !== wasCompact){ wasCompact = compact(); render(); } }, 150);
+  });
 }
-
-let wasCompact = compact(), rt;
-addEventListener('resize', ()=>{
-  clearTimeout(rt);
-  rt = setTimeout(()=>{ if(compact() !== wasCompact){ wasCompact = compact(); render(); } }, 150);
-});
 </script>
 </body>
 </html>

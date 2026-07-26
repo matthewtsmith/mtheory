@@ -85,7 +85,7 @@ argument exists to build `SHAPES` before they are captured.
 
 - [ ] **Step 2: Run the test to verify it fails**
 
-Run: `node --test tests/`
+Run: `node --test`
 Expected: FAIL — `Cannot find module './harness.mjs'`.
 
 - [ ] **Step 3: Create the harness and guard the boot block**
@@ -163,7 +163,7 @@ test('generate() produces shapes that respect MAXSPAN', () => {
 
 - [ ] **Step 4: Run the tests to verify they pass**
 
-Run: `node --test tests/`
+Run: `node --test`
 Expected: PASS, 3 tests.
 
 - [ ] **Step 5: Verify the app still boots in a browser**
@@ -300,7 +300,7 @@ function progChordIds(){
 
 - [ ] **Step 4: Run the tests to verify they pass**
 
-Run: `node --test tests/`
+Run: `node --test`
 Expected: PASS, 9 tests.
 
 - [ ] **Step 5: Commit**
@@ -480,7 +480,7 @@ function bestCycle(cands){
 
 - [ ] **Step 4: Run the tests to verify they pass**
 
-Run: `node --test tests/`
+Run: `node --test`
 Expected: PASS, 15 tests. The last test exercises 12 keys × 6 zones × 5 presets.
 
 - [ ] **Step 5: Commit**
@@ -552,9 +552,7 @@ test('a progression shorter than two chords is refused', () => {
   assert.match(r.error, /at least two chords/);
 });
 
-test('the fallback never fires for any diatonic progression', () => {
-  // Strings 1-2-3 and 2-3-4 carry every diatonic chord in every six-fret
-  // window in every key, so no diatonic progression can fail to resolve.
+test('every preset resolves in every zone of every key', () => {
   for (const keyId of ['C', 'G', 'D', 'A', 'E', 'B', 'Gb', 'Db', 'Ab', 'Eb', 'Bb', 'F']) {
     const { routeFor, REGIONS, PROGS, state } = load(RNAMES, `rebuildKey('${keyId}')`);
     for (const reg of REGIONS) {
@@ -564,13 +562,23 @@ test('the fallback never fires for any diatonic progression', () => {
         assert.ok(!r.error, `${keyId} / ${reg.label} / ${preset.label}: ${r.error}`);
       }
     }
-    // and for a long custom progression that walks the whole key twice
-    state.progPreset = 'custom';
-    state.prog = ['d0','d1','d2','d3','d4','d5','d6','d0','d4','d5','d3','d2'];
-    for (const reg of REGIONS) {
-      assert.ok(!routeFor(reg).error, `${keyId} / ${reg.label}: long custom failed`);
-    }
   }
+});
+
+test('the fallback fires, naming the missing chord, in a five-fret zone', () => {
+  // buildRegions clamps the zones at each end of the neck, so the 72 zones are
+  // not uniformly six frets: seven are five, fifty-eight are six, seven are
+  // seven. In a five-fret zone no single string set carries all seven degrees,
+  // so the guard is live code for long custom progressions — not dead.
+  const { routeFor, REGIONS, state } = load(RNAMES, "rebuildKey('B')");
+  const narrow = REGIONS.find(r => r.hi - r.lo + 1 === 5);
+  assert.ok(narrow, 'B should have a five-fret zone');
+
+  state.progPreset = 'custom';
+  state.prog = ['d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6'];
+  const r = routeFor(narrow);
+  assert.match(r.error, /No single string set carries this progression/);
+  assert.match(r.error, /is missing/);
 });
 ```
 
@@ -602,8 +610,9 @@ function routeFor(reg){
     const r = bestCycle(cands);
     if(r && (!best || r.cost < best.cost)) best = {cost:r.cost, path:r.path, set};
   }
-  /* Unreachable for diatonic progressions — strings 1-2-3 and 2-3-4 carry
-     every chord of the key in every zone — but kept as a guard. */
+  /* Reached when no single set carries the whole progression. Presets never
+     get here, but the neck-end zones are clamped to five frets, and in those
+     a long custom progression can genuinely run out of shapes. */
   if(!best){
     return {error:`No single string set carries this progression in this zone${missing ? ` — ${missing} is missing` : ''}. Showing all options.`};
   }
@@ -613,7 +622,7 @@ function routeFor(reg){
 
 - [ ] **Step 4: Run the tests to verify they pass**
 
-Run: `node --test tests/`
+Run: `node --test`
 Expected: PASS, 19 tests.
 
 - [ ] **Step 5: Commit**
@@ -646,7 +655,7 @@ Four additive changes. Each defaults to today's behaviour, so the two existing s
 - Consumes: nothing new.
 - Produces:
   - `packTagRows(items): {row:Map<string,number>, rows:number}` where each item is `{uid, cx, w}`. Pure and separately testable.
-  - New `renderBoard` options: `scaleNotes: Note[]` (default `[]`), `stepBadges: Map<uid, number[]> | null` (default `null`); and `dimOthers` now also accepts a `Set` of uids.
+  - New `renderBoard` options: `scaleNotes: Note[]` (default `[]`), `stepBadges: Map<uid, number[]> | null` (default `null`), `tagPack: boolean` (default `false`); and `dimOthers` now also accepts a `Set` of uids.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -745,8 +754,12 @@ with:
 
 ```js
     stringSet:null, chordTags:false, numOffset:null, bracketsBelow:false,
-    scaleNotes:[], stepBadges:null
+    scaleNotes:[], stepBadges:null, tagPack:false
 ```
+
+`tagPack` defaults to `false` so the master board and the four ladder boards
+keep today's two-row alternation and render identically. Only the new
+six-fret board opts in — it is the only one where labels collide.
 
 **3c.** Change `  const g = boardGeom(o);` to `  let g = boardGeom(o);`, then insert the packing pass directly after the line `  const rowY = s => g.strY(ROWS.indexOf(s));`:
 
@@ -756,7 +769,7 @@ with:
      however many rows they need. fretX depends only on horizontal geometry,
      so it is already correct here. */
   const TAGROW = new Map();
-  if(o.chordTags && o.shapes.length){
+  if(o.tagPack && o.chordTags && o.shapes.length){
     const items = o.shapes.map(sh => {
       const cxs = sh.notes.map(n => g.fretX(n.fret));
       const c   = CHORDS.find(c => c.id === sh.chord);
@@ -816,12 +829,23 @@ Replace `      const a = svgEl('tspan',{}); a.textContent = c.name; t.appendChil
 
 - [ ] **Step 4: Run the tests to verify they pass**
 
-Run: `node --test tests/`
+Run: `node --test`
 Expected: PASS, 24 tests.
 
 - [ ] **Step 5: Verify the existing sections are unchanged**
 
-Open `index.html` in a browser. The master board and "The key across the neck" must look exactly as before — the tag packer now drives their labels too, so check specifically that chord names on the ladder boards are still readable and not bunched. No console errors.
+Because `tagPack` defaults to `false`, neither existing board takes the new
+code path. Prove it rather than eyeballing it:
+
+```bash
+git stash && node tests/render-snapshot.mjs > /tmp/before.txt && git stash pop
+node tests/render-snapshot.mjs > /tmp/after.txt
+diff /tmp/before.txt /tmp/after.txt && echo "existing boards byte-identical"
+```
+
+If `tests/render-snapshot.mjs` does not exist yet, skip the diff and instead
+open `index.html` in a browser and confirm the master board and "The key
+across the neck" look exactly as before, with no console errors.
 
 - [ ] **Step 6: Commit**
 
@@ -955,7 +979,7 @@ Open `index.html`. The new section appears after "The key across the neck" with 
 
 - [ ] **Step 5: Run the tests**
 
-Run: `node --test tests/`
+Run: `node --test`
 Expected: PASS, 24 tests (unchanged — this task adds no logic).
 
 - [ ] **Step 6: Commit**
@@ -1075,6 +1099,7 @@ function renderBoxSection(){
     faintNotes: [],
     scaleNotes: scale,
     chordTags:true,
+    tagPack:true,
     fretNums:true,
     brackets:false,
     zoneShade:null,
@@ -1107,7 +1132,7 @@ Open `index.html` and check, in order:
 
 - [ ] **Step 4: Run the tests**
 
-Run: `node --test tests/`
+Run: `node --test`
 Expected: PASS, 24 tests.
 
 - [ ] **Step 5: Commit**
@@ -1288,7 +1313,7 @@ function readHash(){
 
 - [ ] **Step 4: Run the tests to verify they pass**
 
-Run: `node --test tests/`
+Run: `node --test`
 Expected: PASS, 30 tests.
 
 - [ ] **Step 5: Verify round-tripping in a browser**
@@ -1364,9 +1389,13 @@ const CHROME = process.env.CHROME
 
 const probe = `
 <script>
-window.addEventListener('error', e => { document.title = 'JSERROR: ' + e.message; });
+// Record into a variable, not document.title: the loop's final line always
+// overwrites the title with the run summary, which previously clobbered an
+// error set mid-sweep. Keep only the first error — later ones are usually
+// just fallout from the first.
+let jsError = null;
+window.addEventListener('error', e => { if (!jsError) jsError = e.message; });
 setTimeout(() => {
-  if (document.title.startsWith('JSERROR')) return;
   let runs = 0, noBoard = 0, escaped = 0, maxRows = 0;
   const keys = [...document.querySelectorAll('#keyChips button')];
   for (const k of keys) {
@@ -1389,7 +1418,7 @@ setTimeout(() => {
       }
     }
   }
-  document.title = JSON.stringify({ runs, noBoard, escaped, maxRows });
+  document.title = JSON.stringify({ runs, noBoard, escaped, maxRows, jsError });
 }, 500);
 </script>`;
 
@@ -1404,14 +1433,14 @@ const out = execFileSync(CHROME, [
 ], { encoding: 'utf8', maxBuffer: 1 << 28 });
 
 const title = (out.match(/<title>([^<]*)<\/title>/) || [])[1] || '';
-if (title.startsWith('JSERROR')) {
-  console.error(title);
-  process.exit(1);
-}
+// If the probe's own script never ran (page broke before it could attach),
+// the title stays whatever it originally was, which isn't valid JSON — let
+// that throw uncaught rather than swallowing it.
 const r = JSON.parse(title);
 console.log(r);
 
 let bad = false;
+if (r.jsError)     { console.error(`uncaught JS error during sweep: ${r.jsError}`); bad = true; }
 if (r.runs < 300)  { console.error(`only ${r.runs} combinations ran`); bad = true; }
 if (r.noBoard)     { console.error(`${r.noBoard} combinations rendered no board`); bad = true; }
 if (r.escaped)     { console.error(`${r.escaped} dots fell outside the zone`); bad = true; }
@@ -1428,7 +1457,7 @@ If Chrome is somewhere else, pass `CHROME=/path/to/chrome node tests/sweep.mjs`.
 
 - [ ] **Step 4: Run the unit tests once more**
 
-Run: `node --test tests/`
+Run: `node --test`
 Expected: PASS, 30 tests.
 
 - [ ] **Step 5: Final browser pass**

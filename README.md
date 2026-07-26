@@ -15,10 +15,25 @@ idea, generalised to all keys and made filterable.
 the neck. Pick *All 7* and it renders one neck per chord, stacked, so you can compare
 where each chord of the key sits in the same hand position.
 
-**Bottom diagram — the key across the neck.** One three-string neck per string set,
+**Middle diagram — the key across the neck.** One three-string neck per string set,
 with the whole key laid out as a single run that always starts on the tonic and climbs:
 I · ii · iii · IV · V · vi · vii° · I … Every shape in a run is the same inversion, so
 each chord sits one step above the last and the pattern repeats at the 12th fret.
+
+**Bottom diagram — a progression in one CAGED zone.** Pick a zone and a chord
+progression (a preset, or build your own) and it finds the cheapest voice-led route
+through it on a single string set — the shapes numbered in playing order, other
+voicings dimmed behind so they stay visible without competing. *All options* shows
+every voicing in the zone instead of just the route, and a *Scale* layer fills in the
+remaining tones to improvise over.
+
+In that bottom diagram — and only there — **colour encodes which chord**, not which
+inversion, because with four chords inside six frets the useful question is which
+dots belong to the chord you are playing. Inversion becomes the number of borders
+round each dot: one, two or three. A note two chords share is split into a wedge
+each. Hovering or tapping a shape, or a row of the chord list beside the board,
+brings that chord to the front and fades the rest; tapping pins it. The two
+diagrams above it keep the inversion colour code.
 
 Filters: key, chord, CAGED zone, string set, inversion. Labels switch between intervals
 (1 · 3 · 5) and note names, spelled correctly for the key. The *CAGED shape behind*
@@ -69,7 +84,10 @@ Every filter is written to the URL, so any view can be bookmarked or pinned:
 | `inv` | comma list of `root` `1st` `2nd` |
 | `lab` | `iv` (intervals) or `nn` (note names) |
 | `ghost` | `0` to hide the CAGED shape behind |
-| `seq` | `auto` `root` `1st` `2nd` — which run the lower diagram draws |
+| `seq` | `auto` `root` `1st` `2nd` — which run the middle diagram draws |
+| `prog` | a preset id `p1`–`p5`, or `c:` followed by comma-separated chord ids, e.g. `c:d0,d3,d0` |
+| `route` | `0` to show every voicing in the zone instead of just the route |
+| `scale` | `0` to hide the scale tones |
 
 Anything left at its default is omitted, so the plain URL is clean.
 
@@ -94,6 +112,13 @@ const CACHE = 'triads-v2';   // was v1
 
 The service worker is network-first for the page, so an online device gets the new
 version on the next load anyway; the bump just clears the old cached assets.
+
+The master board and "The key across the neck" must keep rendering pixel-identically
+to older revisions — `tests/pixels.mjs` enforces that. Run it against the ref you're
+changing against, e.g. `node tests/pixels.mjs 8fdab77`: the argument is the baseline
+commit to compare against (defaults to `HEAD`). It screenshots both those sections at
+two widths, once from that ref and once from your working copy, and fails if the
+pixels differ.
 
 ## Installing on a phone or tablet
 
