@@ -1026,7 +1026,8 @@ function renderBoard(opts){
         ? own[0].notes.find(x => x.string === e.n.string && x.fret === e.n.fret)
         : e.n;
       const t = svgEl('text',{x:cx, y:cy+3.8, 'text-anchor':'middle',
-        'font-size':o.mini?9:10.5, 'font-weight':'800', fill:'#fff', opacity:alpha});
+        'font-size':o.mini?9:10.5, 'font-weight':'800', fill:'#fff',
+        opacity:alpha, 'data-uid': claimed ? own[0].uid : e.owners[0].uid});
       t.textContent = state.labels==='iv' ? ln.iv : ln.nn;
       lDots.appendChild(t);
     }
