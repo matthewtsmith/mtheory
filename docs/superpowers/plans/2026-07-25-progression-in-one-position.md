@@ -646,7 +646,7 @@ Four additive changes. Each defaults to today's behaviour, so the two existing s
 - Consumes: nothing new.
 - Produces:
   - `packTagRows(items): {row:Map<string,number>, rows:number}` where each item is `{uid, cx, w}`. Pure and separately testable.
-  - New `renderBoard` options: `scaleNotes: Note[]` (default `[]`), `stepBadges: Map<uid, number[]> | null` (default `null`); and `dimOthers` now also accepts a `Set` of uids.
+  - New `renderBoard` options: `scaleNotes: Note[]` (default `[]`), `stepBadges: Map<uid, number[]> | null` (default `null`), `tagPack: boolean` (default `false`); and `dimOthers` now also accepts a `Set` of uids.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -745,8 +745,12 @@ with:
 
 ```js
     stringSet:null, chordTags:false, numOffset:null, bracketsBelow:false,
-    scaleNotes:[], stepBadges:null
+    scaleNotes:[], stepBadges:null, tagPack:false
 ```
+
+`tagPack` defaults to `false` so the master board and the four ladder boards
+keep today's two-row alternation and render identically. Only the new
+six-fret board opts in — it is the only one where labels collide.
 
 **3c.** Change `  const g = boardGeom(o);` to `  let g = boardGeom(o);`, then insert the packing pass directly after the line `  const rowY = s => g.strY(ROWS.indexOf(s));`:
 
@@ -756,7 +760,7 @@ with:
      however many rows they need. fretX depends only on horizontal geometry,
      so it is already correct here. */
   const TAGROW = new Map();
-  if(o.chordTags && o.shapes.length){
+  if(o.tagPack && o.chordTags && o.shapes.length){
     const items = o.shapes.map(sh => {
       const cxs = sh.notes.map(n => g.fretX(n.fret));
       const c   = CHORDS.find(c => c.id === sh.chord);
@@ -821,7 +825,18 @@ Expected: PASS, 24 tests.
 
 - [ ] **Step 5: Verify the existing sections are unchanged**
 
-Open `index.html` in a browser. The master board and "The key across the neck" must look exactly as before — the tag packer now drives their labels too, so check specifically that chord names on the ladder boards are still readable and not bunched. No console errors.
+Because `tagPack` defaults to `false`, neither existing board takes the new
+code path. Prove it rather than eyeballing it:
+
+```bash
+git stash && node tests/render-snapshot.mjs > /tmp/before.txt && git stash pop
+node tests/render-snapshot.mjs > /tmp/after.txt
+diff /tmp/before.txt /tmp/after.txt && echo "existing boards byte-identical"
+```
+
+If `tests/render-snapshot.mjs` does not exist yet, skip the diff and instead
+open `index.html` in a browser and confirm the master board and "The key
+across the neck" look exactly as before, with no console errors.
 
 - [ ] **Step 6: Commit**
 
@@ -1075,6 +1090,7 @@ function renderBoxSection(){
     faintNotes: [],
     scaleNotes: scale,
     chordTags:true,
+    tagPack:true,
     fretNums:true,
     brackets:false,
     zoneShade:null,
