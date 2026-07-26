@@ -388,6 +388,14 @@ function buildChords(key, spell){
     };
   });
 }
+function progDegrees(){
+  if(state.progPreset === 'custom') return state.prog.map(id => CHORDS.findIndex(c => c.id === id));
+  return (PROGS.find(p => p.id === state.progPreset) || PROGS[0]).deg.slice();
+}
+function progChordIds(){
+  if(state.progPreset === 'custom') return state.prog.slice();
+  return progDegrees().map(d => CHORDS[d].id);
+}
 
 let KEY, SPELL, SCALE, CHORDS, TONIC, REGIONS, SHAPES;
 
@@ -401,6 +409,16 @@ const SETS = [
   {id:'234', label:'2·3·4', strings:[1,2,3], blurb:'strings 2–4'},
   {id:'345', label:'3·4·5', strings:[2,3,4], blurb:'strings 3–5'},
   {id:'456', label:'4·5·6', strings:[3,4,5], blurb:'bottom three strings'},
+];
+
+/* Common progressions, as scale degrees. Order matters: the route is solved
+   as a loop in this order, and Phase 2 steps through it at tempo. */
+const PROGS = [
+  {id:'p1', label:'I–V–vi–IV',    deg:[0,4,5,3]},
+  {id:'p2', label:'I–IV–V',       deg:[0,3,4]},
+  {id:'p3', label:'ii–V–I',       deg:[1,4,0]},
+  {id:'p4', label:'I–vi–IV–V',    deg:[0,5,3,4]},
+  {id:'p5', label:'12-bar blues', deg:[0,3,0,4,3,0]},
 ];
 
 const INV = {
@@ -478,6 +496,10 @@ const state = {
   labels:'iv',      // 'iv' | 'nn'
   ghost:true,
   ladder:'auto',    // 'auto' = the inversion that puts C nearest the nut, else a fixed one
+  progPreset:'p1',  // a PROGS id, or 'custom'
+  prog:[],          // ordered chord ids, used only when progPreset === 'custom'
+  routeOnly:true,   // true = just the route's string set, false = every voicing
+  boxScale:true,    // show the scale tones to improvise over
 };
 
 /* ============================================================
