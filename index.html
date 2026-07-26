@@ -89,6 +89,7 @@
   .legend{display:flex;gap:14px;flex-wrap:wrap;align-items:center;padding:8px 2px 4px;font-size:12.5px;color:var(--ink-2)}
   .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
   .legend .gh{border:1.5px solid #b6bcc7;background:#eef0f4;border-radius:50%}
+  .legend .sc{border:1.6px solid #8e96a3;background:#fbfcfd;border-radius:50%}
 
   svg{display:block}
   svg text{font-family:inherit}
@@ -248,6 +249,35 @@
       <div class="chips" id="ladderChips"></div>
     </div>
     <div id="keyboard"></div>
+  </section>
+
+  <!-- A PROGRESSION IN ONE POSITION -->
+  <section class="panel boardcard">
+    <div class="boardhead">
+      <h2>The vertical chords within a key</h2>
+      <div class="note" id="boxNote"></div>
+    </div>
+    <div class="ctlrow">
+      <div class="ctllabel">Progression</div>
+      <div class="chips" id="progChips"></div>
+    </div>
+    <div class="ctlrow" id="customRow" style="display:none">
+      <div class="ctllabel">Build it</div>
+      <div class="chips" id="customChips"></div>
+    </div>
+    <div class="ctlrow">
+      <div class="ctllabel">Show</div>
+      <div class="chips" id="showChips"></div>
+    </div>
+    <div id="boxBoard"></div>
+    <div class="legend">
+      <span><i style="background:var(--root)"></i>Root position</span>
+      <span><i style="background:var(--inv1)"></i>1st inversion</span>
+      <span><i style="background:var(--inv2)"></i>2nd inversion</span>
+      <span><i class="sc"></i>Scale tone — improvise here</span>
+      <span><i class="gh"></i>CAGED shape behind</span>
+      <span>①②③ route order · faded shapes are the other voicings</span>
+    </div>
   </section>
 
   <details class="how panel">
@@ -981,6 +1011,42 @@ function buildControls(){
   dc.appendChild(gb);
 }
 
+function buildBoxControls(){
+  const pc = document.getElementById('progChips'); pc.innerHTML='';
+  PROGS.forEach(p=>{
+    pc.appendChild(chip(p.label, p.deg.map(d=>CHORDS[d].name).join(' '),
+      state.progPreset===p.id, ()=>{ state.progPreset=p.id; render(); }));
+  });
+  pc.appendChild(chip('Custom','build your own', state.progPreset==='custom',
+    ()=>{ state.progPreset='custom'; render(); }));
+
+  const row = document.getElementById('customRow');
+  row.style.display = state.progPreset==='custom' ? 'flex' : 'none';
+  if(state.progPreset==='custom'){
+    const cc = document.getElementById('customChips'); cc.innerHTML='';
+    const seq = document.createElement('span');
+    seq.className = 'count';
+    seq.style.minWidth = '120px';
+    seq.innerHTML = state.prog.length
+      ? '<b>' + state.prog.map(id=>CHORDS.find(c=>c.id===id).roman).join(' → ') + '</b>'
+      : 'empty';
+    cc.appendChild(seq);
+    CHORDS.forEach(c=>{
+      cc.appendChild(chip(c.roman, c.name, false, ()=>{ state.prog.push(c.id); render(); }));
+    });
+    cc.appendChild(chip('Undo','', false, ()=>{ state.prog.pop(); render(); }));
+    cc.appendChild(chip('Clear','', false, ()=>{ state.prog=[]; render(); }));
+  }
+
+  const sc = document.getElementById('showChips'); sc.innerHTML='';
+  sc.appendChild(chip('Route','smoothest path', state.routeOnly,
+    ()=>{ state.routeOnly=true; render(); }));
+  sc.appendChild(chip('All options','every voicing', !state.routeOnly,
+    ()=>{ state.routeOnly=false; render(); }));
+  sc.appendChild(chip('Scale','improvise here', state.boxScale,
+    ()=>{ state.boxScale=!state.boxScale; render(); }));
+}
+
 function ghostNotesFor(reg){
   if(!state.ghost) return [];
   const zones = reg ? [reg] : REGIONS;
@@ -1218,6 +1284,7 @@ function render(){
   renderChrome();
   renderBoardSection(list);
   renderKeySection();
+  buildBoxControls();
   document.getElementById('count').innerHTML = `<b>${list.length}</b> shape${list.length===1?'':'s'} shown`;
   document.getElementById('boardEmpty').style.display = list.length ? 'none' : 'block';
   writeHash();
