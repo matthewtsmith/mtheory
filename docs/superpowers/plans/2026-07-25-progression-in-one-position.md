@@ -1389,9 +1389,13 @@ const CHROME = process.env.CHROME
 
 const probe = `
 <script>
-window.addEventListener('error', e => { document.title = 'JSERROR: ' + e.message; });
+// Record into a variable, not document.title: the loop's final line always
+// overwrites the title with the run summary, which previously clobbered an
+// error set mid-sweep. Keep only the first error — later ones are usually
+// just fallout from the first.
+let jsError = null;
+window.addEventListener('error', e => { if (!jsError) jsError = e.message; });
 setTimeout(() => {
-  if (document.title.startsWith('JSERROR')) return;
   let runs = 0, noBoard = 0, escaped = 0, maxRows = 0;
   const keys = [...document.querySelectorAll('#keyChips button')];
   for (const k of keys) {
@@ -1414,7 +1418,7 @@ setTimeout(() => {
       }
     }
   }
-  document.title = JSON.stringify({ runs, noBoard, escaped, maxRows });
+  document.title = JSON.stringify({ runs, noBoard, escaped, maxRows, jsError });
 }, 500);
 </script>`;
 
@@ -1429,14 +1433,14 @@ const out = execFileSync(CHROME, [
 ], { encoding: 'utf8', maxBuffer: 1 << 28 });
 
 const title = (out.match(/<title>([^<]*)<\/title>/) || [])[1] || '';
-if (title.startsWith('JSERROR')) {
-  console.error(title);
-  process.exit(1);
-}
+// If the probe's own script never ran (page broke before it could attach),
+// the title stays whatever it originally was, which isn't valid JSON — let
+// that throw uncaught rather than swallowing it.
 const r = JSON.parse(title);
 console.log(r);
 
 let bad = false;
+if (r.jsError)     { console.error(`uncaught JS error during sweep: ${r.jsError}`); bad = true; }
 if (r.runs < 300)  { console.error(`only ${r.runs} combinations ran`); bad = true; }
 if (r.noBoard)     { console.error(`${r.noBoard} combinations rendered no board`); bad = true; }
 if (r.escaped)     { console.error(`${r.escaped} dots fell outside the zone`); bad = true; }
