@@ -474,6 +474,57 @@ function generate(){
   }
   return out;
 }
+/* ============================================================
+   ROUTE THROUGH A PROGRESSION, INSIDE ONE ZONE
+   ============================================================ */
+
+/* Shapes for one chord that fit wholly inside the zone, on one string set. */
+function boxCandidates(reg, setId, chordId){
+  return SHAPES.filter(sh =>
+    sh.set === setId && sh.chord === chordId &&
+    sh.lo >= reg.lo && sh.hi <= reg.hi);
+}
+
+/* How far the hand travels between two shapes. Notes are sorted by string,
+   so on a shared string set the entries line up one to one. */
+function moveCost(a, b){
+  let c = 0;
+  for(let i = 0; i < 3; i++) c += Math.abs(a.notes[i].fret - b.notes[i].fret);
+  return c;
+}
+
+/* Exact cheapest closed loop through the progression: every starting
+   candidate is tried, and each is completed by a dynamic program over the
+   remaining chords. Candidate counts are tiny — about one voicing per chord
+   per set inside a six-fret zone — so exhaustive is both cheap and correct.
+   A greedy walk is not sufficient: the locally nearest first move can strand
+   the loop into an expensive return leg. */
+function bestCycle(cands){
+  if(!cands.length || cands.some(c => !c.length)) return null;
+  let best = null;
+  for(const start of cands[0]){
+    let layer = new Map([[start, {c:0, p:[start]}]]);
+    for(let i = 1; i < cands.length; i++){
+      const next = new Map();
+      for(const cand of cands[i]){
+        let bc = Infinity, bp = null;
+        for(const [prev, st] of layer){
+          const c = st.c + moveCost(prev, cand);
+          if(c < bc){ bc = c; bp = st.p; }
+        }
+        if(bp) next.set(cand, {c:bc, p:[...bp, cand]});
+      }
+      layer = next;
+      if(!layer.size) return null;
+    }
+    for(const [last, st] of layer){
+      const total = st.c + moveCost(last, start);
+      if(!best || total < best.cost) best = {cost:total, path:st.p};
+    }
+  }
+  return best;
+}
+
 function rebuildKey(keyId){
   KEY    = KEYS.find(k=>k.id===keyId) || KEYS[0];
   SPELL  = spellScale(KEY);
