@@ -1301,8 +1301,9 @@ function zoneFromKey(k){
 
 let applyingHash = false;
 
-function writeHash(){
-  if(applyingHash) return;
+/* The pure half of writeHash: which key/value pairs describe the current
+   state. Split out so it can be tested without a location or a history. */
+function hashParts(){
   const reg = state.region==='ALL' ? 'ALL'
             : (r=>r?zoneKey(r):'ALL')(REGIONS.find(r=>r.id===state.region));
   const invs = ['root','1st','2nd'].filter(k=>state.invs.has(k));
@@ -1315,20 +1316,26 @@ function writeHash(){
   if(state.labels!== 'iv')   parts.push('lab='+state.labels);
   if(state.ghost !== true)   parts.push('ghost=0');
   if(state.ladder!== 'auto') parts.push('seq='+state.ladder);
-  const h = parts.join('&');
+  if(state.progPreset !== 'p1'){
+    parts.push('prog=' + (state.progPreset==='custom'
+      ? 'c:'+state.prog.join(',')
+      : state.progPreset));
+  }
+  if(!state.routeOnly) parts.push('route=0');
+  if(!state.boxScale)  parts.push('scale=0');
+  return parts;
+}
+
+function writeHash(){
+  if(applyingHash) return;
+  const h = hashParts().join('&');
   const url = location.pathname + location.search + (h ? '#'+h : '');
   history.replaceState(null, '', url);   // replace, so Back leaves the page
 }
 
-function readHash(){
-  const raw = location.hash.replace(/^#/,'');
-  if(!raw) return;
-  applyingHash = true;
-  const q = {};
-  for(const kv of raw.split('&')){
-    const i = kv.indexOf('=');
-    if(i>0) q[decodeURIComponent(kv.slice(0,i))] = decodeURIComponent(kv.slice(i+1));
-  }
+/* The pure half of readHash: apply an already-parsed query object to the
+   state. Testable without a location. */
+function applyHash(q){
   if(q.key && KEYS.some(k=>k.id===q.key)) state.key = q.key;
   rebuildKey(state.key);
   if(q.chord && (q.chord==='ALL' || CHORDS.some(c=>c.id===q.chord))) state.chord = q.chord;
@@ -1341,6 +1348,28 @@ function readHash(){
   if(q.lab==='nn' || q.lab==='iv') state.labels = q.lab;
   if(q.ghost==='0') state.ghost = false;
   if(q.seq && (q.seq==='auto' || INV[q.seq])) state.ladder = q.seq;
+  if(q.prog){
+    if(q.prog.startsWith('c:')){
+      const ids = q.prog.slice(2).split(',').filter(id => CHORDS.some(c=>c.id===id));
+      if(ids.length){ state.progPreset = 'custom'; state.prog = ids; }
+    } else if(PROGS.some(p=>p.id===q.prog)){
+      state.progPreset = q.prog;
+    }
+  }
+  if(q.route==='0') state.routeOnly = false;
+  if(q.scale==='0') state.boxScale  = false;
+}
+
+function readHash(){
+  const raw = location.hash.replace(/^#/,'');
+  if(!raw) return;
+  applyingHash = true;
+  const q = {};
+  for(const kv of raw.split('&')){
+    const i = kv.indexOf('=');
+    if(i>0) q[decodeURIComponent(kv.slice(0,i))] = decodeURIComponent(kv.slice(i+1));
+  }
+  applyHash(q);
   applyingHash = false;
 }
 
