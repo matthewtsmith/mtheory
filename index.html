@@ -1367,13 +1367,15 @@ function effectiveRaise(){ return raiseTarget(state.raisePin, boxHover); }
    is not there. */
 function staleRaise(uid, all){ return uid && all.some(s => s.uid === uid) ? uid : null; }
 function setRaise(pin, hover){
-  const before = effectiveRaise();
+  const before = effectiveRaise(), pinBefore = state.raisePin;
   if(pin !== undefined)   state.raisePin = pin;
   if(hover !== undefined) boxHover = hover;
   /* Re-render this section alone: a six-fret board is a few dozen elements, so
      redrawing beats hand-patching opacities, and the boards above — and the
      hash — are never touched. */
-  if(effectiveRaise() !== before) renderBoxSection();
+  /* The pin also changes the list's pressed state, which the effective raise
+     alone does not see: clicking what you were already hovering. */
+  if(effectiveRaise() !== before || state.raisePin !== pinBefore) renderBoxSection();
 }
 
 /* One row per drawn voicing, in the order you play them. Rows are voicings and
