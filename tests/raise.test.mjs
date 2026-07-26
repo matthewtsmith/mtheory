@@ -60,14 +60,17 @@ test('rows follow the progression, then the neck, then the string set', () => {
     [shape('s3', 'd3', '2nd', 7, '234'),
      shape('s1', 'd0', 'root', 5, '123'),
      shape('s2', 'd4', '1st', 3, '123'),
-     shape('s4', 'd0', '1st', 2, '456')],
+     shape('s4', 'd0', '1st', 2, '456'),
+     // Same chord and same fret as s4 — ties the first two comparators, so
+     // only the string-set one can put s5 ahead of it.
+     shape('s5', 'd0', '1st', 2, '123')],
     null,
     ['d0', 'd4', 'd3']
   );
-  assert.deepEqual(rows.map(r => r.uid), ['s4', 's1', 's2', 's3']);
-  assert.deepEqual(rows.map(r => r.inv), ['1st', 'Root', '1st', '2nd']);
-  assert.deepEqual(rows.map(r => r.name), ['C', 'C', 'G', 'F']);
-  assert.deepEqual(rows.map(r => r.roman), ['I', 'I', 'V', 'IV']);
+  assert.deepEqual(rows.map(r => r.uid), ['s5', 's4', 's1', 's2', 's3']);
+  assert.deepEqual(rows.map(r => r.inv), ['1st', '1st', 'Root', '1st', '2nd']);
+  assert.deepEqual(rows.map(r => r.name), ['C', 'C', 'C', 'G', 'F']);
+  assert.deepEqual(rows.map(r => r.roman), ['I', 'I', 'I', 'V', 'IV']);
   assert.equal(rows[0].color, '#2E6FD9');
 });
 
