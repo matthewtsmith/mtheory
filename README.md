@@ -27,6 +27,14 @@ voicings dimmed behind so they stay visible without competing. *All options* sho
 every voicing in the zone instead of just the route, and a *Scale* layer fills in the
 remaining tones to improvise over.
 
+In that bottom diagram — and only there — **colour encodes which chord**, not which
+inversion, because with four chords inside six frets the useful question is which
+dots belong to the chord you are playing. Inversion becomes the number of borders
+round each dot: one, two or three. A note two chords share is split into a wedge
+each. Hovering or tapping a shape, or a row of the chord list beside the board,
+brings that chord to the front and fades the rest; tapping pins it. The two
+diagrams above it keep the inversion colour code.
+
 Filters: key, chord, CAGED zone, string set, inversion. Labels switch between intervals
 (1 · 3 · 5) and note names, spelled correctly for the key. The *CAGED shape behind*
 layer ghosts the tonic grip that anchors each zone.
