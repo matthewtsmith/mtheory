@@ -85,7 +85,7 @@ argument exists to build `SHAPES` before they are captured.
 
 - [ ] **Step 2: Run the test to verify it fails**
 
-Run: `node --test tests/`
+Run: `node --test`
 Expected: FAIL — `Cannot find module './harness.mjs'`.
 
 - [ ] **Step 3: Create the harness and guard the boot block**
@@ -163,7 +163,7 @@ test('generate() produces shapes that respect MAXSPAN', () => {
 
 - [ ] **Step 4: Run the tests to verify they pass**
 
-Run: `node --test tests/`
+Run: `node --test`
 Expected: PASS, 3 tests.
 
 - [ ] **Step 5: Verify the app still boots in a browser**
@@ -300,7 +300,7 @@ function progChordIds(){
 
 - [ ] **Step 4: Run the tests to verify they pass**
 
-Run: `node --test tests/`
+Run: `node --test`
 Expected: PASS, 9 tests.
 
 - [ ] **Step 5: Commit**
@@ -480,7 +480,7 @@ function bestCycle(cands){
 
 - [ ] **Step 4: Run the tests to verify they pass**
 
-Run: `node --test tests/`
+Run: `node --test`
 Expected: PASS, 15 tests. The last test exercises 12 keys × 6 zones × 5 presets.
 
 - [ ] **Step 5: Commit**
@@ -613,7 +613,7 @@ function routeFor(reg){
 
 - [ ] **Step 4: Run the tests to verify they pass**
 
-Run: `node --test tests/`
+Run: `node --test`
 Expected: PASS, 19 tests.
 
 - [ ] **Step 5: Commit**
@@ -820,7 +820,7 @@ Replace `      const a = svgEl('tspan',{}); a.textContent = c.name; t.appendChil
 
 - [ ] **Step 4: Run the tests to verify they pass**
 
-Run: `node --test tests/`
+Run: `node --test`
 Expected: PASS, 24 tests.
 
 - [ ] **Step 5: Verify the existing sections are unchanged**
@@ -970,7 +970,7 @@ Open `index.html`. The new section appears after "The key across the neck" with 
 
 - [ ] **Step 5: Run the tests**
 
-Run: `node --test tests/`
+Run: `node --test`
 Expected: PASS, 24 tests (unchanged — this task adds no logic).
 
 - [ ] **Step 6: Commit**
@@ -1123,7 +1123,7 @@ Open `index.html` and check, in order:
 
 - [ ] **Step 4: Run the tests**
 
-Run: `node --test tests/`
+Run: `node --test`
 Expected: PASS, 24 tests.
 
 - [ ] **Step 5: Commit**
@@ -1304,7 +1304,7 @@ function readHash(){
 
 - [ ] **Step 4: Run the tests to verify they pass**
 
-Run: `node --test tests/`
+Run: `node --test`
 Expected: PASS, 30 tests.
 
 - [ ] **Step 5: Verify round-tripping in a browser**
@@ -1444,7 +1444,7 @@ If Chrome is somewhere else, pass `CHROME=/path/to/chrome node tests/sweep.mjs`.
 
 - [ ] **Step 4: Run the unit tests once more**
 
-Run: `node --test tests/`
+Run: `node --test`
 Expected: PASS, 30 tests.
 
 - [ ] **Step 5: Final browser pass**
