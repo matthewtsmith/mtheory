@@ -50,3 +50,42 @@ test('a key change drops the raise even when the new key happens to reuse the sa
   assert.ok(SHAPES.some(s => s.uid === 's3'));
   assert.equal(state.raisePin, null);
 });
+
+const listApp = () => load(['chordListRows', 'SHAPES', 'CHORDS'], "rebuildKey('C')");
+const shape = (uid, chord, inv, lo, set) => ({ uid, chord, inv, lo, set, notes: [] });
+
+test('rows follow the progression, then the neck, then the string set', () => {
+  const { chordListRows } = listApp();
+  const rows = chordListRows(
+    [shape('s3', 'd3', '2nd', 7, '234'),
+     shape('s1', 'd0', 'root', 5, '123'),
+     shape('s2', 'd4', '1st', 3, '123'),
+     shape('s4', 'd0', '1st', 2, '456')],
+    null,
+    ['d0', 'd4', 'd3']
+  );
+  assert.deepEqual(rows.map(r => r.uid), ['s4', 's1', 's2', 's3']);
+  assert.deepEqual(rows.map(r => r.inv), ['1st', 'Root', '1st', '2nd']);
+  assert.deepEqual(rows.map(r => r.name), ['C', 'C', 'G', 'F']);
+  assert.deepEqual(rows.map(r => r.roman), ['I', 'I', 'V', 'IV']);
+  assert.equal(rows[0].color, '#2E6FD9');
+});
+
+test('a shape used twice in the route carries both step numbers', () => {
+  const { chordListRows } = listApp();
+  const a = shape('s1', 'd0', 'root', 5, '123');
+  const b = shape('s2', 'd3', 'root', 5, '123');
+  // 12-bar blues revisits I: one shape, two steps.
+  const rows = chordListRows([a, b], [a, b, a], ['d0', 'd3', 'd0']);
+  assert.deepEqual(rows.find(r => r.uid === 's1').steps, [0, 2]);
+  assert.deepEqual(rows.find(r => r.uid === 's2').steps, [1]);
+});
+
+test('a voicing outside the progression still gets a row, at the end', () => {
+  const { chordListRows } = listApp();
+  const rows = chordListRows(
+    [shape('s9', 'd6', 'root', 1, '123'), shape('s1', 'd0', 'root', 5, '123')],
+    null, ['d0']
+  );
+  assert.deepEqual(rows.map(r => r.uid), ['s1', 's9']);
+});

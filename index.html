@@ -93,6 +93,27 @@
 
   /* ---------- progression: raise a shape out of the stack ---------- */
   #boxSection [data-uid]{cursor:pointer}
+  /* The board keeps its natural width and the list is given a readable basis,
+     so the flex line wraps by itself when the two no longer fit — beside the
+     board at a wide viewport, below it at a narrow one, with no measuring in
+     JavaScript. */
+  .boxlayout{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:flex-start}
+  .boxlayout #boxBoard{flex:0 0 auto}
+  #boxList{flex:1 1 236px;display:flex;flex-wrap:wrap;align-content:flex-start;
+    gap:6px;margin-top:6px}
+  .crow{
+    font:inherit;font-size:13px;flex:1 1 196px;
+    display:flex;align-items:center;gap:8px;text-align:left;
+    padding:6px 10px;border:1px solid var(--line);border-radius:8px;
+    background:#fff;color:var(--ink-2);cursor:pointer;
+  }
+  .crow:hover{border-color:#b9bec9}
+  .crow[aria-pressed="true"]{box-shadow:inset 0 0 0 1px currentColor}
+  .crow i{width:12px;height:12px;border-radius:50%;flex:none}
+  .crow .st{font-size:14px;font-weight:800;color:var(--ink-3)}
+  .crow .nm{font-weight:800;color:var(--ink)}
+  .crow .rm{font-size:11.5px;font-weight:700;color:var(--ink-3)}
+  .crow .iv{margin-left:auto;font-size:11.5px;color:var(--ink-3)}
 
   svg{display:block}
   svg text{font-family:inherit}
@@ -272,7 +293,10 @@
       <div class="ctllabel">Show</div>
       <div class="chips" id="showChips"></div>
     </div>
-    <div id="boxBoard"></div>
+    <div class="boxlayout">
+      <div id="boxBoard"></div>
+      <div id="boxList"></div>
+    </div>
     <div class="legend">
       <span><i style="background:var(--root)"></i>Root position</span>
       <span><i style="background:var(--inv1)"></i>1st inversion</span>
@@ -1353,6 +1377,51 @@ function setRaise(pin, hover){
   if(effectiveRaise() !== before) renderBoxSection();
 }
 
+/* One row per drawn voicing, in the order you play them. Rows are voicings and
+   not chords because in All options a chord has several, each separately
+   raisable — which is also why each row names its own inversion. */
+function chordListRows(shapes, routePath, ids){
+  const steps = new Map();
+  (routePath || []).forEach((sh, i) => {
+    if(!steps.has(sh.uid)) steps.set(sh.uid, []);
+    steps.get(sh.uid).push(i);
+  });
+  /* First appearance wins: the 12-bar blues names I three times, and the row
+     for a I voicing belongs at the front, not at its last mention. */
+  const order = new Map();
+  ids.forEach((id, i) => { if(!order.has(id)) order.set(id, i); });
+  const rank = id => order.has(id) ? order.get(id) : ids.length;
+  return [...shapes]
+    .sort((a, b) => rank(a.chord) - rank(b.chord) || a.lo - b.lo || a.set.localeCompare(b.set))
+    .map(sh => {
+      const c = CHORDS.find(c => c.id === sh.chord);
+      return {
+        uid: sh.uid, color: chordColor(sh.chord), steps: steps.get(sh.uid) || [],
+        name: c.name, roman: c.roman, inv: INV[sh.inv].short,
+      };
+    });
+}
+
+function renderChordList(rows){
+  const host = document.getElementById('boxList');
+  host.innerHTML = '';
+  const raised = effectiveRaise();
+  for(const r of rows){
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'crow';
+    b.setAttribute('data-uid', r.uid);
+    b.setAttribute('aria-pressed', String(state.raisePin === r.uid));
+    b.innerHTML =
+      `<i style="background:${r.color}"></i>` +
+      `<span class="st">${r.steps.map(i => CIRCLED[i] || `(${i+1})`).join('')}</span>` +
+      `<span class="nm">${r.name}</span><span class="rm">${r.roman}</span>` +
+      `<span class="iv">${r.inv}</span>`;
+    if(raised === r.uid) b.style.borderColor = r.color;
+    host.appendChild(b);
+  }
+}
+
 /* ============================================================
    A PROGRESSION IN ONE POSITION
    one six-string board, cropped to the zone, with the cheapest
@@ -1361,7 +1430,9 @@ function setRaise(pin, hover){
 function renderBoxSection(){
   const host = document.getElementById('boxBoard');
   const note = document.getElementById('boxNote');
+  const list = document.getElementById('boxList');
   host.innerHTML = '';
+  list.innerHTML = '';
 
   const say = msg => {
     const p = document.createElement('div');
@@ -1453,6 +1524,8 @@ function renderBoxSection(){
     padT:62, padB:sc.r+30, numOffset:sc.r+17,
     fromFret:reg.lo, toFret:reg.hi
   })));
+
+  renderChordList(chordListRows(all, usingRoute ? route.path : null, ids));
 }
 
 function setKey(id){
