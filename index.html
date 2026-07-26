@@ -743,7 +743,8 @@ function renderBoard(opts){
     brackets:true, fretNums:true, stringLabels:true,
     dimOthers:null, mini:false, zoneShade:null, labelChord:null,
     stringSet:null, chordTags:false, numOffset:null, bracketsBelow:false,
-    scaleNotes:[], stepBadges:null, tagPack:false
+    scaleNotes:[], stepBadges:null, tagPack:false,
+    colorBy:'inv', raised:null
   }, opts);
   if(o.numOffset===null) o.numOffset = o.mini ? 18 : 19;
   /* ROWS = which of the six strings this board actually draws, top to bottom */
@@ -914,19 +915,35 @@ function renderBoard(opts){
 
   /* -- shapes: blob outlines, then one dot per position -- */
   const focus = o.dimOthers;
+  /* The progression board colours by chord and needs each shape addressable —
+     for raising it to the top, and for the sweep's proof that every chord
+     paints at least one dot. The two boards above stay on the inversion
+     colours and the flat, ungrouped output they have always produced. */
+  const chordMode = o.colorBy === 'chord';
+  const shapeG = new Map(), tagG = new Map();
   let tagRow = 0;
   const pos = new Map();   // "string-fret" -> {n, invs:Set, lit:bool}
   for(const sh of o.shapes){
-    const dim = isDimmed(focus, sh.uid);
-    const col = INV[sh.inv].color;
+    /* Raising already recedes everything else to one flat opacity, so the
+       route's own dimming must stand down — two levels of fade at once reads
+       as a rendering fault rather than an emphasis. */
+    const dim = chordMode && o.raised ? false : isDimmed(focus, sh.uid);
+    const col = chordMode ? chordColor(sh.chord) : INV[sh.inv].color;
+    let host = lBlob;
+    if(chordMode){
+      host = svgEl('g',{class:'shape','data-uid':sh.uid});
+      if(o.raised && sh.uid !== o.raised) host.setAttribute('opacity', 0.16);
+      lBlob.appendChild(host);
+      shapeG.set(sh.uid, host);
+    }
     const pts = sh.notes.map(n=>[g.fretX(n.fret), rowY(n.string)]);
     const d = 'M'+pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' L');
     const W = (o.r+8)*2;
     const mk = (w,stroke,op)=>svgEl('path',{d,fill:'none',stroke,'stroke-width':w,
       'stroke-linecap':'round','stroke-linejoin':'round','opacity':op});
-    lBlob.appendChild(mk(W,      col, dim?0.10:0.85));
-    lBlob.appendChild(mk(W-5.5,  '#ffffff', dim?0.55:1));
-    lBlob.appendChild(mk(W-5.5,  col, dim?0.04:0.13));
+    host.appendChild(mk(W,      col, dim?0.10:0.85));
+    host.appendChild(mk(W-5.5,  '#ffffff', dim?0.55:1));
+    host.appendChild(mk(W-5.5,  col, dim?0.04:0.13));
 
     if(o.chordTags){
       const cxs = sh.notes.map(n=>g.fretX(n.fret));
@@ -938,6 +955,13 @@ function renderBoard(opts){
          the recession already used for a dimmed dot's own label (1 vs .32)
          and a dimmed blob's stroke (.32 vs .10), rather than inventing new
          opacity values just for the tag. */
+      let tHost = lTop;
+      if(chordMode){
+        tHost = svgEl('g',{class:'tag','data-uid':sh.uid});
+        if(o.raised && sh.uid !== o.raised) tHost.setAttribute('opacity', 0.16);
+        lTop.appendChild(tHost);
+        tagG.set(sh.uid, tHost);
+      }
       const t = svgEl('text',{x:cx, y, 'text-anchor':'middle',
         'font-size':14.5,'font-weight':'800', fill:col, opacity: dim?0.32:1});
       const a = svgEl('tspan',{}); a.textContent = c.name; t.appendChild(a);
@@ -949,13 +973,13 @@ function renderBoard(opts){
       }
       const b = svgEl('tspan',{'font-size':10,'font-weight':'700',fill:'#b0b6c1',dx:3});
       b.textContent = c.roman; t.appendChild(b);
-      lTop.appendChild(t);
+      tHost.appendChild(t);
       const stemY = g.strY(0) - (o.r+3);
-      lTop.appendChild(svgEl('line',{x1:cx,y1:y+5,x2:cx,y2:stemY,
+      tHost.appendChild(svgEl('line',{x1:cx,y1:y+5,x2:cx,y2:stemY,
         stroke:col, 'stroke-width':1.2, opacity: dim?0.10:.32}));
     }
 
-    for(const n of sh.notes){
+    if(!chordMode) for(const n of sh.notes){
       const key = n.string+'-'+n.fret;
       let e = pos.get(key);
       if(!e){ e = {n, invs:new Set(), lit:false}; pos.set(key, e); }
@@ -963,20 +987,65 @@ function renderBoard(opts){
       if(!dim){ e.lit = true; e.focusInv = sh.inv; }
     }
   }
-  for(const [,e] of pos){
-    const n = e.n;
-    const cx=g.fretX(n.fret), cy=rowY(n.string);
-    /* a note claimed by two different inversions gets a neutral dot —
-       the coloured ring around it tells you which shape you are in */
-    const col = focus && e.focusInv ? INV[e.focusInv].color
-              : e.invs.size===1     ? INV[[...e.invs][0]].color
-              : '#23272f';
-    const op  = e.lit ? 1 : 0.17;
-    lDots.appendChild(svgEl('circle',{cx,cy,r:o.r,fill:col,opacity:op}));
-    const t=svgEl('text',{x:cx,y:cy+3.8,'text-anchor':'middle','font-size':o.mini?9:10.5,
-      'font-weight':'800',fill:'#fff',opacity:e.lit?1:0.32});
-    t.textContent = state.labels==='iv' ? n.iv : n.nn;
-    lDots.appendChild(t);
+  /* Re-append so the raised shape and its label draw over the rest. */
+  if(chordMode && o.raised){
+    if(shapeG.has(o.raised)) lBlob.appendChild(shapeG.get(o.raised));
+    if(tagG.has(o.raised))   lTop.appendChild(tagG.get(o.raised));
+  }
+  if(chordMode){
+    for(const [,e] of noteOwners(o.shapes)){
+      const cx = g.fretX(e.n.fret), cy = rowY(e.n.string);
+      /* A raised chord claims its shared notes outright — the wedges give way
+         to a full disc — so its voicing reads as one shape rather than three
+         slivers. */
+      const claimed = o.raised && e.owners.some(s => s.uid === o.raised);
+      const own = claimed ? e.owners.filter(s => s.uid === o.raised) : e.owners;
+      const alpha = o.raised
+        ? (claimed ? 1 : 0.16)
+        : (e.owners.some(s => !isDimmed(focus, s.uid)) ? 1 : 0.17);
+      const k = own.length;
+      const disc = (rad, i, s, extra) => {
+        const at = Object.assign({opacity:alpha, 'data-uid':s.uid}, extra);
+        const d = wedgePath(cx, cy, rad, i, k);
+        return d ? svgEl('path', Object.assign({d}, at))
+                 : svgEl('circle', Object.assign({cx, cy, r:rad}, at));
+      };
+      /* Outermost ring first, across all owners: each ring is white-filled, so
+         drawing a big one after a small one would paint over it. */
+      const deepest = Math.max(...own.map(s => ringRadii(o.r, s.inv).length));
+      for(let j = deepest; j >= 1; j--) own.forEach((s, i) => {
+        const rads = ringRadii(o.r, s.inv);
+        if(rads.length < j) return;
+        lDots.appendChild(disc(rads[j-1], i, s,
+          {fill:'#fff', stroke:chordColor(s.chord), 'stroke-width':2.2}));
+      });
+      own.forEach((s, i) => lDots.appendChild(disc(o.r, i, s, {fill:chordColor(s.chord)})));
+      /* Intervals are relative to a chord, so a shared note can only show one
+         of them. Show the raised chord's own reading when there is one. */
+      const ln = claimed
+        ? own[0].notes.find(x => x.string === e.n.string && x.fret === e.n.fret)
+        : e.n;
+      const t = svgEl('text',{x:cx, y:cy+3.8, 'text-anchor':'middle',
+        'font-size':o.mini?9:10.5, 'font-weight':'800', fill:'#fff', opacity:alpha});
+      t.textContent = state.labels==='iv' ? ln.iv : ln.nn;
+      lDots.appendChild(t);
+    }
+  } else {
+    for(const [,e] of pos){
+      const n = e.n;
+      const cx=g.fretX(n.fret), cy=rowY(n.string);
+      /* a note claimed by two different inversions gets a neutral dot —
+         the coloured ring around it tells you which shape you are in */
+      const col = focus && e.focusInv ? INV[e.focusInv].color
+                : e.invs.size===1     ? INV[[...e.invs][0]].color
+                : '#23272f';
+      const op  = e.lit ? 1 : 0.17;
+      lDots.appendChild(svgEl('circle',{cx,cy,r:o.r,fill:col,opacity:op}));
+      const t=svgEl('text',{x:cx,y:cy+3.8,'text-anchor':'middle','font-size':o.mini?9:10.5,
+        'font-weight':'800',fill:'#fff',opacity:e.lit?1:0.32});
+      t.textContent = state.labels==='iv' ? n.iv : n.nn;
+      lDots.appendChild(t);
+    }
   }
   return svg;
 }
@@ -1331,6 +1400,7 @@ function renderBoxSection(){
 
   host.appendChild(renderBoard(Object.assign(sc, {
     stringSet:[0,1,2,3,4,5],
+    colorBy:'chord',
     shapes: all,
     dimOthers: usingRoute ? new Set(route.path.map(s=>s.uid)) : null,
     stepBadges: usingRoute ? badges : null,
