@@ -27,7 +27,7 @@ const probe = `
 let jsError = null;
 window.addEventListener('error', e => { if (!jsError) jsError = e.message; });
 setTimeout(() => {
-  let runs = 0, noBoard = 0, escaped = 0, maxRows = 0;
+  let runs = 0, noBoard = 0, escaped = 0, maxRows = 0, overlap = 0;
   const keys = [...document.querySelectorAll('#keyChips button')];
   for (const k of keys) {
     k.click();
@@ -46,10 +46,32 @@ setTimeout(() => {
         }
         const ys = [...svg.querySelectorAll('g.top text')].map(t => +t.getAttribute('y'));
         if (ys.length) maxRows = Math.max(maxRows, Math.round((Math.max(...ys) - 18) / 17) + 1);
+
+        // Chord tags share a row (same y) whenever packTagRows thinks they
+        // clear each other; group by y and flag any pair whose measured
+        // horizontal extents actually intersect. Box board only (brackets
+        // are off there), so every g.top text is a chord tag, not a CAGED
+        // form label.
+        const byRow = new Map();
+        for (const t of svg.querySelectorAll('g.top text')) {
+          const y = t.getAttribute('y');
+          if (!byRow.has(y)) byRow.set(y, []);
+          byRow.get(y).push(t.getBBox());
+        }
+        let comboOverlap = false;
+        for (const boxes of byRow.values()) {
+          for (let i = 0; i < boxes.length && !comboOverlap; i++) {
+            for (let j = i + 1; j < boxes.length; j++) {
+              const a = boxes[i], b = boxes[j];
+              if (a.x < b.x + b.width && b.x < a.x + a.width) { comboOverlap = true; break; }
+            }
+          }
+        }
+        if (comboOverlap) overlap++;
       }
     }
   }
-  document.title = JSON.stringify({ runs, noBoard, escaped, maxRows, jsError });
+  document.title = JSON.stringify({ runs, noBoard, escaped, maxRows, overlap, jsError });
 }, 500);
 </script>`;
 
@@ -76,4 +98,5 @@ if (r.runs < 300)  { console.error(`only ${r.runs} combinations ran`); bad = tru
 if (r.noBoard)     { console.error(`${r.noBoard} combinations rendered no board`); bad = true; }
 if (r.escaped)     { console.error(`${r.escaped} dots fell outside the zone`); bad = true; }
 if (r.maxRows > 4) { console.error(`chord tags needed ${r.maxRows} rows`); bad = true; }
+if (r.overlap)     { console.error(`${r.overlap} combinations had overlapping chord tags`); bad = true; }
 process.exit(bad ? 1 : 0);

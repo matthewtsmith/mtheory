@@ -705,7 +705,14 @@ function renderBoard(opts){
     const items = o.shapes.map(sh => {
       const cxs = sh.notes.map(n => g.fretX(n.fret));
       const c   = CHORDS.find(c => c.id === sh.chord);
-      const w   = (c.name.length + c.roman.length) * 8.2 + 26;
+      /* The badge tspan renders at font-size 16 (vs 14.5 for the name), so a
+         single characters-times-constant figure across the whole label
+         under-counts it — estimate the badge and name portions separately,
+         at each one's own font size, and sum them. */
+      const badges  = o.stepBadges && o.stepBadges.get(sh.uid);
+      const badgeW  = badges ? badges.length * 15.5 + 6 : 0;   // glyphs + trailing space
+      const nameW   = (c.name.length + c.roman.length) * 8.2;
+      const w   = badgeW + nameW + 26;
       return {uid:sh.uid, cx:(Math.min(...cxs) + Math.max(...cxs)) / 2, w};
     });
     const packed = packTagRows(items);
@@ -871,8 +878,12 @@ function renderBoard(opts){
       const c   = CHORDS.find(c=>c.id===sh.chord);
       /* stagger consecutive names so neighbouring shapes' labels never touch */
       const y = 18 + (TAGROW.has(sh.uid) ? TAGROW.get(sh.uid) : (tagRow++ % 2)) * 17;
+      /* Route mode is the first caller to combine tags with dimming — match
+         the recession already used for a dimmed dot's own label (1 vs .32)
+         and a dimmed blob's stroke (.32 vs .10), rather than inventing new
+         opacity values just for the tag. */
       const t = svgEl('text',{x:cx, y, 'text-anchor':'middle',
-        'font-size':14.5,'font-weight':'800', fill:col});
+        'font-size':14.5,'font-weight':'800', fill:col, opacity: dim?0.32:1});
       const a = svgEl('tspan',{}); a.textContent = c.name; t.appendChild(a);
       if(o.stepBadges && o.stepBadges.get(sh.uid)){
         const z = svgEl('tspan',{'font-size':16,'font-weight':'800',fill:col});
@@ -885,7 +896,7 @@ function renderBoard(opts){
       lTop.appendChild(t);
       const stemY = g.strY(0) - (o.r+3);
       lTop.appendChild(svgEl('line',{x1:cx,y1:y+5,x2:cx,y2:stemY,
-        stroke:col, 'stroke-width':1.2, opacity:.32}));
+        stroke:col, 'stroke-width':1.2, opacity: dim?0.10:.32}));
     }
 
     for(const n of sh.notes){
@@ -955,7 +966,10 @@ function chip(label, sub, pressed, onClick, cls){
   const b=document.createElement('button');
   b.className='chip'+(cls?' '+cls:'');
   b.type='button';
-  b.setAttribute('aria-pressed', pressed?'true':'false');
+  /* pressed === null marks an action chip (fires a one-off action rather than
+     reflecting a toggle state) — leave aria-pressed off it entirely, or a
+     screen reader announces it as a toggle stuck at "not pressed". */
+  if(pressed !== null) b.setAttribute('aria-pressed', pressed?'true':'false');
   b.innerHTML = label + (sub?` <span class="sub">${sub}</span>`:'');
   b.addEventListener('click', onClick);
   return b;
@@ -1034,10 +1048,10 @@ function buildBoxControls(){
       : 'empty';
     cc.appendChild(seq);
     CHORDS.forEach(c=>{
-      cc.appendChild(chip(c.roman, c.name, false, ()=>{ state.prog.push(c.id); render(); }));
+      cc.appendChild(chip(c.roman, c.name, null, ()=>{ state.prog.push(c.id); render(); }));
     });
-    cc.appendChild(chip('Undo','', false, ()=>{ state.prog.pop(); render(); }));
-    cc.appendChild(chip('Clear','', false, ()=>{ state.prog=[]; render(); }));
+    cc.appendChild(chip('Undo','', null, ()=>{ state.prog.pop(); render(); }));
+    cc.appendChild(chip('Clear','', null, ()=>{ state.prog=[]; render(); }));
   }
 
   const sc = document.getElementById('showChips'); sc.innerHTML='';
