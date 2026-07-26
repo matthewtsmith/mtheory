@@ -91,6 +91,9 @@
   .legend .gh{border:1.5px solid #b6bcc7;background:#eef0f4;border-radius:50%}
   .legend .sc{border:1.6px solid #8e96a3;background:#fbfcfd;border-radius:50%}
 
+  /* ---------- progression: raise a shape out of the stack ---------- */
+  #boxSection [data-uid]{cursor:pointer}
+
   svg{display:block}
   svg text{font-family:inherit}
 
@@ -252,7 +255,7 @@
   </section>
 
   <!-- A PROGRESSION IN ONE POSITION -->
-  <section class="panel boardcard">
+  <section class="panel boardcard" id="boxSection">
     <div class="boardhead">
       <h2>The vertical chords within a key</h2>
       <div class="note" id="boxNote"></div>
@@ -666,6 +669,7 @@ const state = {
   prog:[],          // ordered chord ids, used only when progPreset === 'custom'
   routeOnly:true,   // true = just the route's string set, false = every voicing
   boxScale:true,    // show the scale tones to improvise over
+  raisePin:null,    // uid of the shape pinned to the top of the stack, if any
 };
 
 /* ============================================================
@@ -1323,6 +1327,22 @@ function renderKeySection(){
     (reg ? ` · ${reg.label} zone shaded` : '');
 }
 
+/* Raising a shape to the top. Hover is the quick read; a click pins it, which
+   is the only version of this that works on touch. One at a time, and the pin
+   wins — a stray hover must not steal it. */
+let boxHover = null;
+function raiseTarget(pin, hover){ return pin || hover || null; }
+function effectiveRaise(){ return raiseTarget(state.raisePin, boxHover); }
+function setRaise(pin, hover){
+  const before = effectiveRaise();
+  if(pin !== undefined)   state.raisePin = pin;
+  if(hover !== undefined) boxHover = hover;
+  /* Re-render this section alone: a six-fret board is a few dozen elements, so
+     redrawing beats hand-patching opacities, and the boards above — and the
+     hash — are never touched. */
+  if(effectiveRaise() !== before) renderBoxSection();
+}
+
 /* ============================================================
    A PROGRESSION IN ONE POSITION
    one six-string board, cropped to the zone, with the cheapest
@@ -1372,6 +1392,13 @@ function renderBoxSection(){
     return;
   }
 
+  /* Shape uids are regenerated whenever the key changes, and the drawn set
+     changes with the zone and the progression, so a raise can outlive its
+     shape. Clear it rather than rendering with a target that is not there. */
+  if(state.raisePin && !all.some(s => s.uid === state.raisePin)) state.raisePin = null;
+  if(boxHover && !all.some(s => s.uid === boxHover)) boxHover = null;
+  const raised = effectiveRaise();
+
   const badges = new Map();
   if(usingRoute) route.path.forEach((sh,i)=>{
     if(!badges.has(sh.uid)) badges.set(sh.uid, []);
@@ -1402,6 +1429,7 @@ function renderBoxSection(){
   host.appendChild(renderBoard(Object.assign(sc, {
     stringSet:[0,1,2,3,4,5],
     colorBy:'chord',
+    raised,
     shapes: all,
     dimOthers: usingRoute ? new Set(route.path.map(s=>s.uid)) : null,
     stepBadges: usingRoute ? badges : null,
@@ -1564,6 +1592,23 @@ if (typeof document !== 'undefined') {
   document.getElementById('ctlToggle').addEventListener('click', ()=>{
     const open = ctlEl.classList.toggle('collapsed') === false;
     document.getElementById('ctlToggle').setAttribute('aria-expanded', String(open));
+  });
+
+  /* Delegated, because the section redraws itself on every raise: listeners
+     bound to individual shapes would be thrown away with them. */
+  const boxSec = document.getElementById('boxSection');
+  const uidAt = t => {
+    const e = t && t.closest ? t.closest('[data-uid]') : null;
+    return e ? e.getAttribute('data-uid') : null;
+  };
+  boxSec.addEventListener('pointerover', e => setRaise(undefined, uidAt(e.target)));
+  boxSec.addEventListener('pointerleave', () => setRaise(undefined, null));
+  boxSec.addEventListener('click', e => {
+    const uid = uidAt(e.target);
+    /* Clear the hover half too: a tap leaves the pointer sitting over the shape
+       with no pointerleave to follow, so an un-pin would otherwise be undone
+       instantly by its own stale hover. */
+    setRaise(uid && state.raisePin !== uid ? uid : null, null);
   });
 
   rebuildKey(state.key);
