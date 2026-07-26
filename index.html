@@ -525,6 +525,33 @@ function bestCycle(cands){
   return best;
 }
 
+/* The route picks its own string set. A path free to roam all six strings
+   would hop from 4-5-6 to 1-2-3 between chords — minimal by distance, and
+   unplayable. SETS runs high to low, so a plain scan keeps the higher,
+   comping-range set when two tie. */
+function routeFor(reg){
+  const ids = progChordIds();
+  if(ids.length < 2) return {error:'Add at least two chords to see a route.'};
+  let best = null, missing = null;
+  for(const set of SETS){
+    const cands = ids.map(id => boxCandidates(reg, set.id, id));
+    const gap = cands.findIndex(c => !c.length);
+    if(gap >= 0){
+      if(!missing) missing = CHORDS.find(c => c.id === ids[gap]).name;
+      continue;
+    }
+    const r = bestCycle(cands);
+    if(r && (!best || r.cost < best.cost)) best = {cost:r.cost, path:r.path, set};
+  }
+  /* Reached when no single set carries the whole progression. Presets never
+     get here, but the neck-end zones are clamped to five frets, and in those
+     a long custom progression can genuinely run out of shapes. */
+  if(!best){
+    return {error:`No single string set carries this progression in this zone${missing ? ` — ${missing} is missing` : ''}. Showing all options.`};
+  }
+  return best;
+}
+
 function rebuildKey(keyId){
   KEY    = KEYS.find(k=>k.id===keyId) || KEYS[0];
   SPELL  = spellScale(KEY);

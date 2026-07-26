@@ -72,3 +72,68 @@ test('every preset resolves in every zone of every key, on one string set', () =
     }
   }
 });
+
+const RNAMES = ['routeFor', 'REGIONS', 'SETS', 'KEYS', 'PROGS', 'state', 'CHORDS'];
+
+test('a route stays on one string set and inside the zone', () => {
+  const { routeFor, REGIONS } = load(RNAMES, "rebuildKey('C')");
+  const reg = REGIONS[1];
+  const r = routeFor(reg);
+  assert.ok(!r.error, r.error);
+  assert.equal(r.path.length, 4);
+  for (const sh of r.path) {
+    assert.equal(sh.set, r.set.id, 'route left its string set');
+    assert.ok(sh.lo >= reg.lo && sh.hi <= reg.hi, 'route left the zone');
+  }
+});
+
+test('the chosen set is the cheapest available one', () => {
+  const { routeFor, REGIONS, SETS, boxCandidates, bestCycle, progChordIds } =
+    load([...RNAMES, 'boxCandidates', 'bestCycle', 'progChordIds'], "rebuildKey('C')");
+  const reg = REGIONS[1];
+  const r = routeFor(reg);
+  const ids = progChordIds();
+  for (const set of SETS) {
+    const cands = ids.map(id => boxCandidates(reg, set.id, id));
+    if (cands.some(c => c.length === 0)) continue;
+    const alt = bestCycle(cands);
+    assert.ok(alt.cost >= r.cost, `${set.id} is cheaper than the chosen ${r.set.id}`);
+  }
+});
+
+test('a progression shorter than two chords is refused', () => {
+  const { routeFor, REGIONS } = load(
+    RNAMES, "rebuildKey('C'); state.progPreset='custom'; state.prog=['d0'];"
+  );
+  const r = routeFor(REGIONS[1]);
+  assert.match(r.error, /at least two chords/);
+});
+
+test('every preset resolves in every zone of every key', () => {
+  for (const keyId of ['C', 'G', 'D', 'A', 'E', 'B', 'Gb', 'Db', 'Ab', 'Eb', 'Bb', 'F']) {
+    const { routeFor, REGIONS, PROGS, state } = load(RNAMES, `rebuildKey('${keyId}')`);
+    for (const reg of REGIONS) {
+      for (const preset of PROGS) {
+        state.progPreset = preset.id;
+        const r = routeFor(reg);
+        assert.ok(!r.error, `${keyId} / ${reg.label} / ${preset.label}: ${r.error}`);
+      }
+    }
+  }
+});
+
+test('the fallback fires, naming the missing chord, in a five-fret zone', () => {
+  // buildRegions clamps the zones at each end of the neck, so the 72 zones are
+  // not uniformly six frets: seven are five, fifty-eight are six, seven are
+  // seven. In a five-fret zone no single string set carries all seven degrees,
+  // so the guard is live code for long custom progressions — not dead.
+  const { routeFor, REGIONS, state } = load(RNAMES, "rebuildKey('B')");
+  const narrow = REGIONS.find(r => r.hi - r.lo + 1 === 5);
+  assert.ok(narrow, 'B should have a five-fret zone');
+
+  state.progPreset = 'custom';
+  state.prog = ['d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6'];
+  const r = routeFor(narrow);
+  assert.match(r.error, /No single string set carries this progression/);
+  assert.match(r.error, /is missing/);
+});
