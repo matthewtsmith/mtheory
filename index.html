@@ -1181,6 +1181,100 @@ function renderKeySection(){
     (reg ? ` · ${reg.label} zone shaded` : '');
 }
 
+/* ============================================================
+   A PROGRESSION IN ONE POSITION
+   one six-string board, cropped to the zone, with the cheapest
+   voice-led route through the progression drawn on top
+   ============================================================ */
+function renderBoxSection(){
+  const host = document.getElementById('boxBoard');
+  const note = document.getElementById('boxNote');
+  host.innerHTML = '';
+
+  const say = msg => {
+    const p = document.createElement('div');
+    p.className = 'empty';
+    p.textContent = msg;
+    host.appendChild(p);
+  };
+
+  const reg = state.region==='ALL' ? null : REGIONS.find(r=>r.id===state.region);
+  if(!reg){
+    note.textContent = 'no zone selected';
+    say('Pick a CAGED region above to see the key in one hand position.');
+    return;
+  }
+
+  const ids   = progChordIds();
+  const route = routeFor(reg);
+
+  if(ids.length < 2){
+    note.innerHTML = `${reg.label} · frets ${reg.lo}–${reg.hi}`;
+    say(route.error || 'Add at least two chords to see a route.');
+    return;
+  }
+
+  /* Alternatives are only useful on the set you are actually playing;
+     voicings on the other three bury the board and leave the scale layer
+     nowhere to render. "All options" is the deliberate survey mode. */
+  const usingRoute = state.routeOnly && !route.error;
+  const shown = usingRoute ? [route.set] : SETS;
+  const all = [];
+  for(const set of shown) for(const id of ids){
+    for(const sh of boxCandidates(reg, set.id, id)) if(!all.includes(sh)) all.push(sh);
+  }
+
+  if(!all.length){
+    note.innerHTML = `${reg.label} · frets ${reg.lo}–${reg.hi}`;
+    say('Nothing to show for that progression in this zone.');
+    return;
+  }
+
+  const badges = new Map();
+  if(usingRoute) route.path.forEach((sh,i)=>{
+    if(!badges.has(sh.uid)) badges.set(sh.uid, []);
+    badges.get(sh.uid).push(i);
+  });
+
+  note.innerHTML =
+    `${reg.label} · frets ${reg.lo}–${reg.hi} · ` +
+    (route.error
+      ? `<b>${route.error}</b>`
+      : `route on strings <b>${route.set.label}</b> · <b>${(route.cost/ids.length).toFixed(1)}</b> frets of movement per change`) +
+    ` · ${all.length} shape${all.length===1?'':'s'} in the box`;
+
+  const ghost = ghostNotesFor(reg);
+  const taken = new Set();
+  for(const sh of all) for(const n of sh.notes) taken.add(n.string+'-'+n.fret);
+  for(const n of ghost) taken.add(n.string+'-'+n.fret);
+  const scale = state.boxScale
+    ? scaleMap(reg.lo, reg.hi).filter(n => !taken.has(n.string+'-'+n.fret))
+    : [];
+
+  /* Six frets wide, so it can carry a bigger grid than the whole-neck
+     boards. numOffset and padB follow the dot radius, or the fret numbers
+     end up underneath the dots. */
+  const sc = boardScale();
+  if(!compact()){ sc.fw = 88; sc.ss = 44; sc.r = 15; sc.openW = 44; }
+
+  host.appendChild(renderBoard(Object.assign(sc, {
+    stringSet:[0,1,2,3,4,5],
+    shapes: all,
+    dimOthers: usingRoute ? new Set(route.path.map(s=>s.uid)) : null,
+    stepBadges: usingRoute ? badges : null,
+    ghostNotes: ghost,
+    faintNotes: [],
+    scaleNotes: scale,
+    chordTags:true,
+    tagPack:true,
+    fretNums:true,
+    brackets:false,
+    zoneShade:null,
+    padT:62, padB:sc.r+30, numOffset:sc.r+17,
+    fromFret:reg.lo, toFret:reg.hi
+  })));
+}
+
 function setKey(id){
   state.key = id;
   rebuildKey(id);
@@ -1285,6 +1379,7 @@ function render(){
   renderBoardSection(list);
   renderKeySection();
   buildBoxControls();
+  renderBoxSection();
   document.getElementById('count').innerHTML = `<b>${list.length}</b> shape${list.length===1?'':'s'} shown`;
   document.getElementById('boardEmpty').style.display = list.length ? 'none' : 'block';
   writeHash();
