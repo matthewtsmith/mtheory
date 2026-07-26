@@ -1056,27 +1056,31 @@ function render(){
   writeHash();
 }
 
-const ctlEl = document.getElementById('controls');
-document.getElementById('ctlToggle').addEventListener('click', ()=>{
-  const open = ctlEl.classList.toggle('collapsed') === false;
-  document.getElementById('ctlToggle').setAttribute('aria-expanded', String(open));
-});
+/* Everything below touches the DOM, so it only runs in a browser. Guarding it
+   lets the test harness evaluate this script under Node. */
+if (typeof document !== 'undefined') {
+  const ctlEl = document.getElementById('controls');
+  document.getElementById('ctlToggle').addEventListener('click', ()=>{
+    const open = ctlEl.classList.toggle('collapsed') === false;
+    document.getElementById('ctlToggle').setAttribute('aria-expanded', String(open));
+  });
 
-rebuildKey(state.key);
-readHash();
-render();
-addEventListener('hashchange', ()=>{ readHash(); render(); });
+  rebuildKey(state.key);
+  readHash();
+  render();
+  addEventListener('hashchange', ()=>{ readHash(); render(); });
 
-/* offline shell — file:// has no service workers, so guard it */
-if('serviceWorker' in navigator && location.protocol.startsWith('http')){
-  addEventListener('load', ()=> navigator.serviceWorker.register('sw.js').catch(()=>{}));
+  /* offline shell — file:// has no service workers, so guard it */
+  if('serviceWorker' in navigator && location.protocol.startsWith('http')){
+    addEventListener('load', ()=> navigator.serviceWorker.register('sw.js').catch(()=>{}));
+  }
+
+  let wasCompact = compact(), rt;
+  addEventListener('resize', ()=>{
+    clearTimeout(rt);
+    rt = setTimeout(()=>{ if(compact() !== wasCompact){ wasCompact = compact(); render(); } }, 150);
+  });
 }
-
-let wasCompact = compact(), rt;
-addEventListener('resize', ()=>{
-  clearTimeout(rt);
-  rt = setTimeout(()=>{ if(compact() !== wasCompact){ wasCompact = compact(); render(); } }, 150);
-});
 </script>
 </body>
 </html>
