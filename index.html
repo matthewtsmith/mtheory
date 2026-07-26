@@ -651,6 +651,11 @@ function rebuildKey(keyId){
   TONIC  = CHORDS[0];
   REGIONS= buildRegions(KEY);
   SHAPES = generate();
+  /* uids are just a per-key counter (see generate()), so 's3' under the old
+     key and 's3' under this one name unrelated shapes. A raise from before
+     the change must not silently land on whatever now wears that name. */
+  state.raisePin = null;
+  boxHover = null;
 }
 
 /* ============================================================
@@ -1333,6 +1338,11 @@ function renderKeySection(){
 let boxHover = null;
 function raiseTarget(pin, hover){ return pin || hover || null; }
 function effectiveRaise(){ return raiseTarget(state.raisePin, boxHover); }
+/* A raise can outlive its shape — the zone or progression can change what is
+   drawn without the uid space itself being invalidated (that case is handled
+   at the source, in rebuildKey). Drop it rather than rendering a target that
+   is not there. */
+function staleRaise(uid, all){ return uid && all.some(s => s.uid === uid) ? uid : null; }
 function setRaise(pin, hover){
   const before = effectiveRaise();
   if(pin !== undefined)   state.raisePin = pin;
@@ -1392,11 +1402,10 @@ function renderBoxSection(){
     return;
   }
 
-  /* Shape uids are regenerated whenever the key changes, and the drawn set
-     changes with the zone and the progression, so a raise can outlive its
-     shape. Clear it rather than rendering with a target that is not there. */
-  if(state.raisePin && !all.some(s => s.uid === state.raisePin)) state.raisePin = null;
-  if(boxHover && !all.some(s => s.uid === boxHover)) boxHover = null;
+  /* The drawn set changes with the zone and the progression even within one
+     key, so a raise can point at a shape no longer on the board. */
+  state.raisePin = staleRaise(state.raisePin, all);
+  boxHover        = staleRaise(boxHover, all);
   const raised = effectiveRaise();
 
   const badges = new Map();
