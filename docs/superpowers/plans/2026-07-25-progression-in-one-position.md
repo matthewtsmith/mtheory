@@ -552,9 +552,7 @@ test('a progression shorter than two chords is refused', () => {
   assert.match(r.error, /at least two chords/);
 });
 
-test('the fallback never fires for any diatonic progression', () => {
-  // Strings 1-2-3 and 2-3-4 carry every diatonic chord in every six-fret
-  // window in every key, so no diatonic progression can fail to resolve.
+test('every preset resolves in every zone of every key', () => {
   for (const keyId of ['C', 'G', 'D', 'A', 'E', 'B', 'Gb', 'Db', 'Ab', 'Eb', 'Bb', 'F']) {
     const { routeFor, REGIONS, PROGS, state } = load(RNAMES, `rebuildKey('${keyId}')`);
     for (const reg of REGIONS) {
@@ -564,13 +562,23 @@ test('the fallback never fires for any diatonic progression', () => {
         assert.ok(!r.error, `${keyId} / ${reg.label} / ${preset.label}: ${r.error}`);
       }
     }
-    // and for a long custom progression that walks the whole key twice
-    state.progPreset = 'custom';
-    state.prog = ['d0','d1','d2','d3','d4','d5','d6','d0','d4','d5','d3','d2'];
-    for (const reg of REGIONS) {
-      assert.ok(!routeFor(reg).error, `${keyId} / ${reg.label}: long custom failed`);
-    }
   }
+});
+
+test('the fallback fires, naming the missing chord, in a five-fret zone', () => {
+  // buildRegions clamps the zones at each end of the neck, so the 72 zones are
+  // not uniformly six frets: seven are five, fifty-eight are six, seven are
+  // seven. In a five-fret zone no single string set carries all seven degrees,
+  // so the guard is live code for long custom progressions — not dead.
+  const { routeFor, REGIONS, state } = load(RNAMES, "rebuildKey('B')");
+  const narrow = REGIONS.find(r => r.hi - r.lo + 1 === 5);
+  assert.ok(narrow, 'B should have a five-fret zone');
+
+  state.progPreset = 'custom';
+  state.prog = ['d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6'];
+  const r = routeFor(narrow);
+  assert.match(r.error, /No single string set carries this progression/);
+  assert.match(r.error, /is missing/);
 });
 ```
 
@@ -602,8 +610,9 @@ function routeFor(reg){
     const r = bestCycle(cands);
     if(r && (!best || r.cost < best.cost)) best = {cost:r.cost, path:r.path, set};
   }
-  /* Unreachable for diatonic progressions — strings 1-2-3 and 2-3-4 carry
-     every chord of the key in every zone — but kept as a guard. */
+  /* Reached when no single set carries the whole progression. Presets never
+     get here, but the neck-end zones are clamped to five frets, and in those
+     a long custom progression can genuinely run out of shapes. */
   if(!best){
     return {error:`No single string set carries this progression in this zone${missing ? ` — ${missing} is missing` : ''}. Showing all options.`};
   }

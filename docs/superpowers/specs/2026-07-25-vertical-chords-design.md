@@ -172,11 +172,16 @@ tie-break toward the higher-pitched set (comping range)
 Candidate counts are small (~4 per chord), so exhaustive dynamic programming over
 each starting candidate is trivial and exact — no heuristic needed.
 
-No string set can actually fail. Across all 4368 (key, degree, window) checks,
-strings 1·2·3 and 2·3·4 carry every diatonic chord in every six-fret window in
-every key; only 3·4·5 and 4·5·6 have gaps. So any diatonic progression of two or
-more chords always resolves. The fallback to `All options` is kept as a
-defensive guard with a test asserting it never fires — not as a reachable state.
+The fallback is reachable, though never by a preset. `buildRegions` clamps the
+zones at each end of the neck, so the 72 zones are not uniformly six frets:
+seven are five frets, fifty-eight are six, seven are seven. In a five-fret zone
+no single string set carries all seven degrees.
+
+Measured over every key and zone: **all 360 preset routes resolve**, and an
+all-seven-degree custom progression fails in 2 of 72 zones — B's top A-shape
+zone and G♭'s E-shape zone, both five frets wide. So the guard is live code for
+long custom progressions, and the `All options` fallback is a state the UI must
+render properly.
 
 ### Rendering
 
@@ -220,7 +225,10 @@ All four are additive and default to today's behaviour, so the master board and
 
 - Region is `ALL` → the prompt above.
 - Custom progression has fewer than two chords → *"Add at least two chords to
-  see a route."* This is the only reachable empty state besides `ALL` region.
+  see a route."*
+- A long custom progression in one of the seven five-fret zones → no string set
+  carries it, so the board names the missing chord and falls back to
+  `All options`. Presets never reach this.
 - Custom progression is empty → *"Add at least two chords to see a route."*
 
 ### URL state
@@ -249,8 +257,9 @@ Single-file static app with no test harness. Verify in a browser:
    shapes.
 4. Region `ALL` shows the prompt, not a board or a blank panel.
 5. Chord tags never overlap, at any zone, in any key.
-6. A custom progression of one chord shows the "add at least two" message, and
-   the route fallback never fires for any diatonic progression.
+6. A custom progression of one chord shows the "add at least two" message; a
+   seven-degree custom progression in B's top A-shape zone names the missing
+   chord and falls back to `All options`.
 7. The hash round-trips, and bookmarks without the new keys load at the defaults.
 
 ## Phase 2 — separate spec
