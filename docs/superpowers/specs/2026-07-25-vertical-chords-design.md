@@ -1,23 +1,35 @@
-# The vertical chords within a key — design
+# Playing a progression in one position — design
 
 **Date:** 2026-07-25
 **Status:** approved, ready for planning
+**Scope:** Phase 1 (visualise). Phase 2 (tempo practice) is a separate spec.
+
+## The workflow this serves
+
+> Pick a song. Play the triads for it inside one section of the neck. Know which
+> CAGED shape is behind what you are playing and which position you are in.
+> Improvise short runs in that scale, then land back on the triad.
+
+Everything below exists to make that loop visible on one board. Phase 2 —
+choosing a progression and a tempo and being cycled through it — builds on the
+same state and is specced separately.
 
 ## Problem
 
-`index.html` shows the key two ways: a master board for one chord at a time, and
-"The key across the neck", which draws one three-string board per string set
-spanning the whole 17-fret neck. Both move *along* the neck.
+`index.html` cuts the key two ways, both of which move *along* the neck: the
+master board shows one chord at a time across 17 frets, and "The key across the
+neck" shows one three-string board per string set, also across 17 frets.
 
-Nothing shows the opposite cut — everything in the key reachable inside one hand
-position, across all six strings. A player who wants to stay in one place and
-move through the key vertically has no view for it.
+Nothing shows the opposite cut — everything reachable without moving your hand.
+A player following a song in one position has no view for it.
 
-## Why six frets
+## Measurements
 
-Ran the app's own `generate()` over all 12 keys and every window position on a
-17-fret neck, with the existing `MAXSPAN = 4` and shapes required to fit wholly
-inside the window:
+All figures produced by running the app's own `generate()` over all 12 keys and
+every window position on a 17-fret neck, with the existing `MAXSPAN = 4` and
+shapes required to fit wholly inside the window.
+
+### Why six frets
 
 | Window | All 7 chords present | All 7 on ≥2 string sets | All 7 on all 4 sets |
 | ------ | -------------------- | ----------------------- | ------------------- |
@@ -29,138 +41,198 @@ inside the window:
 
 Six frets is the smallest window where every diatonic chord is playable on at
 least two string sets, at every position, in every key — and it is one hand
-position (index at *n*, pinky at *n+5*).
+position. It is also already the CAGED zone width (`buildRegions()` sets
+`hi = lo + 5`), so this feature adds **no new fret control**. It reuses
+`REGIONS` and the existing **CAGED region** chips.
 
-Six is also already the CAGED zone width: `buildRegions()` sets `hi = lo + 5`.
-So this feature adds **no new fret control**. It reuses `REGIONS` and the
-existing **CAGED region** chips.
+### Why mixed inversions, filtered by progression
 
-## Why one inversion at a time
+An earlier draft of this spec restricted the board to one inversion at a time,
+on the grounds that all three at once was unreadable. That measurement was
+correct but taken on the wrong view — it assumed all seven chords were on screen.
 
-Density inside a 6-fret × 6-string box (36 cells, ~21 of them diatonic),
-averaged over 12 keys × every position:
+| Chords shown | Strings | Shapes | Lit dots | Shapes per dot |
+| ------------ | ------- | ------ | -------- | -------------- |
+| all 7        | all 6   | 29.7   | 19.9     | 4.5            |
+| I–V–vi–IV    | all 6   | 17.3   | 18.8     | 2.8            |
+| I–V–vi–IV    | one set | 4.7    | 8.9      | 1.6            |
+| I–IV–V       | one set | 3.5    | 8.7      | 1.2            |
 
-| Layer          | Shapes | Lit dots | Shapes sharing each dot |
-| -------------- | ------ | -------- | ----------------------- |
-| all 3          | 29.7   | 19.9     | **4.5**                 |
-| root only      | 7.8    | 16.7     | 1.4                     |
-| 1st only       | 10.9   | 19.5     | 1.7                     |
-| 2nd only       | 10.9   | 18.3     | 1.8                     |
+Filtered to a progression, all three inversions is the readable case and the
+musically correct one: following a song in one position means taking whichever
+inversion is nearest, not forcing every chord into root position. **The
+progression is the primary filter; inversions are mixed by default.**
 
-All three inversions light 20 of the ~21 diatonic cells with 4.5 shapes stacked
-per dot — the board degenerates into a scale diagram and the chord tags become
-unreadable. A single inversion still lights 17–19 cells at ~1.5 shapes per dot.
+In every row above, the count of boxes missing one of the progression's chords is
+**0%**. Any three- or four-chord progression is playable in any six-fret box, in
+any key. The workflow never hits a dead end.
 
-That is the pedagogical payload: **one inversion layer of the seven chords
-already covers nearly the whole position.** The layer filter is therefore
-load-bearing, not cosmetic, and its default is one layer.
+### Why the route picks its own string set
+
+Route cost is the sum of per-string fret movement between consecutive shapes,
+with the loop closed back to the first chord. Solved exactly per string set.
+
+| String set | Boxes with no route |
+| ---------- | ------------------- |
+| 1·2·3      | 0%                  |
+| 2·3·4      | 0%                  |
+| 3·4·5      | 25%                 |
+| 4·5·6      | 25%                 |
+
+**0 of 156 (key, box) pairs have no usable string set**, so auto-selection always
+succeeds. On the best set, I–V–vi–IV costs 3.0 frets of total finger movement per
+chord change — roughly one fret per finger.
+
+A nearest-neighbour route computed across all six strings at once would be free
+to jump from strings 4·5·6 to 1·2·3 between chords: minimal by distance, useless
+to play. Confining the route to one string set and choosing that set by total
+cost avoids this, and removes the need for a string-set control.
 
 ## Design
 
 ### Placement
 
 A new `<section class="panel boardcard">` immediately after "The key across the
-neck". Heading: **The vertical chords within a key**. A `.note` line reports the
-region label, its fret span, and the shape count.
+neck", headed **The vertical chords within a key**. A `.note` line reports the
+region, its fret span, the chosen string set and the route's total movement.
 
 ### Region requirement
 
-The section renders one board for the currently selected CAGED region only. When
-the global **CAGED region** chip is `ALL`, the section renders a prompt instead
-of a board:
+One board, for the selected CAGED region only. When the global **CAGED region**
+chip is `ALL`, the section renders a prompt instead of a board:
 
 > Pick a CAGED region above to see the key in one hand position.
 
-It never stacks a board per region. Whole-neck overview already lives in the
-section above.
+It never stacks a board per region — the whole-neck overview is the section above.
 
 ### Controls
 
-Two chip rows inside the section, local to it — the same pattern as the
-`Sequence` row belonging to "The key across the neck".
+Four chip rows, local to the section.
 
-- **Layer** — `Root` / `1st` / `2nd`. Single-select. Default `Root`. There is
-  deliberately no `All` chip; all three at once is the unreadable case measured
-  above.
-- **Chords** — `All` / `I` / `ii` / `iii` / `IV` / `V` / `vi` / `vii°`.
-  Multi-select. Default `All`. Deselecting the last chord reverts to `All`,
-  matching how the existing inversion chips behave.
+- **Progression** — presets `I–V–vi–IV`, `I–IV–V`, `ii–V–I`, `I–vi–IV–V`,
+  `12-bar blues`, plus `Custom`. Default `I–V–vi–IV`.
+- **Custom builder** — shown only when `Custom` is active. Tapping a degree chip
+  appends it to an ordered list; repeats allowed; `Undo` and `Clear` alongside.
+  The list is ordered because the route depends on order, and Phase 2 steps
+  through it.
+- **Inversions** — `All` / `Root` / `1st` / `2nd`, multi-select, default `All`.
+  Deselecting the last one reverts to `All`, matching the existing inversion
+  chips. This is a narrowing filter only; the default mixes all three.
+- **Show** — `Route` / `All options`, default `Route`; and `Scale` / `No scale`,
+  default `Scale`.
 
-New state: `state.boxInv` (string) and `state.boxChords` (`Set` of chord ids).
+New state: `state.prog` (ordered array of chord ids), `state.progPreset`,
+`state.boxInvs` (`Set`), `state.routeOnly` (bool), `state.boxScale` (bool).
 
 The global **Chord** and **String set** chips do not affect this section. It has
-its own chord filter, and it is all six strings by definition.
+its own progression control, and the route chooses its own string set.
 
-### Data
+### Route selection
 
-```js
-function boxShapes(){
-  return SHAPES.filter(sh =>
-    sh.regions.includes(state.region) &&
-    sh.inv === state.boxInv &&
-    state.boxChords.has(sh.chord));
-}
+```
+for each string set si:
+    candidates[i] = shapes in region, on si, chord = prog[i], inv ∈ boxInvs
+    if any candidates[i] is empty: skip this set
+    cost(a,b) = Σ over the three strings |fret_a − fret_b|
+    solve exactly for the minimum-cost cycle prog[0] → … → prog[n-1] → prog[0]
+choose the set with the lowest total cost
+tie-break toward the higher-pitched set (comping range)
 ```
 
-`generate()` already stamps `sh.regions` with every zone that wholly contains the
-shape, so no new geometry is needed.
+Candidate counts are small (~4 per chord), so exhaustive dynamic programming over
+each starting candidate is trivial and exact — no heuristic needed.
+
+If no string set yields a complete route — impossible for the presets, but
+reachable with a long custom progression or a narrowed inversion filter — the
+board falls back to `All options` and reports why.
 
 ### Rendering
 
 A single `renderBoard()` call:
 
-- `stringSet: [0,1,2,3,4,5]`
+- `stringSet: [0,1,2,3,4,5]` — always all six strings
 - `fromFret: reg.lo`, `toFret: reg.hi` — always cropped, on desktop and mobile
   alike, unlike `fretWindow()` which crops only when `compact()`
-- `chordTags: true`, `fretNums: true`
-- `faintNotes: scaleMap(reg.lo, reg.hi)` so the scale shows under the chords
-- `ghostNotes: ghostNotesFor(reg)` — still honours the global **CAGED shape
-  behind** toggle
-- no `zoneShade` — the entire board is the zone
-- `boardScale()` for sizing; a 6-fret board fits a phone without scrolling
+- route shapes at full strength, each tagged with its chord name and a step badge
+  numbering it in progression order
+- non-route shapes for the same chords dimmed, so the alternatives stay visible
+  without competing; hidden entirely is wrong, since choosing a different
+  voicing is the point of seeing them
+- `ghostNotes: ghostNotesFor(reg)` — the CAGED grip behind, honouring the global
+  **CAGED shape behind** toggle. With the zone label this answers "which shape am
+  I in, and where".
+- scale tones in the box that are not in any drawn triad render as visible
+  outlined dots, not the current near-invisible pale fill. These are the improv
+  targets between triads and must be legible.
+- a six-fret board can afford a larger grid than the whole-neck boards:
+  `fw: 88, ss: 44, r: 15` when not `compact()`, with `numOffset` and `padB`
+  derived from `r` so the fret numbers clear the dots.
 
-Dots keep their inversion colour. Only one inversion is on screen, so the colour
-is uniform — that is intended, it signals which layer is active at a glance and
-stays consistent with the rest of the page.
+### Changes required to `renderBoard()`
+
+This is no longer a zero-touch integration. Four additions:
+
+1. `dimOthers` currently holds a single shape uid. It must accept a `Set` of
+   uids so a whole route can be emphasised rather than one shape.
+2. Chord tags stagger over two rows (`tagRow++ % 2`). That is enough across 17
+   frets but collides badly when eight labels crowd six frets. Replace with
+   greedy row packing: sort tags by centre x, drop each into the lowest row whose
+   previous label has cleared, then grow `padT` to fit the rows used.
+3. A `stepBadges` option mapping uid → step number, drawn with the chord tag.
+4. A `scaleNotes` option rendered as outlined dots, distinct from the existing
+   `faintNotes` pale fill.
+
+All four are additive and default to today's behaviour, so the master board and
+"The key across the neck" are unaffected.
 
 ### Empty states
 
 - Region is `ALL` → the prompt above.
-- Filters yield no shapes → *"No shapes for that layer and chord selection in
-  this zone. Try another layer."* This is a real case: one chord on one layer is
-  genuinely absent from some zones.
+- Inversion filter leaves a chord with no shape in the box → that chord is
+  reported by name in the note line and the route falls back to `All options`.
+- Custom progression is empty → *"Add at least two chords to see a route."*
 
 ### URL state
 
-The hash gains two keys, both omitted at their defaults so existing bookmarks are
-unchanged:
+The hash gains four keys, all omitted at their defaults, so existing bookmarks
+are unchanged:
 
-- `bi=` — layer, one of `root` / `1st` / `2nd` (omitted when `root`)
-- `bc=` — comma-separated chord ids (omitted when all seven)
-
-Example: `#zone=A0&bi=1st&bc=d0,d3,d4` is the I–IV–V drill in first inversion in
-the second A-shape zone.
+- `prog=` — ordered comma-separated chord ids, e.g. `d0,d4,d5,d3`
+- `bi=` — comma-separated inversions when not all three
+- `route=0` — when showing all options
+- `scale=0` — when the scale layer is hidden
 
 ### Documentation
 
-- One bullet added to the "How to use" list contrasting the two sections: across
-  the neck versus within one position.
-- One practice line: pick a zone, set `Layer = Root` and `Chords = I IV V`, play
-  the progression without leaving the box, then switch layer and play it again.
+- One bullet in the "How to use" list contrasting the three sections: one chord
+  everywhere, the key along the neck, and a progression inside one position.
+- One practice line describing the loop this is built for — play the route, then
+  improvise in the scale between the triads, then land back on the next one.
 
 ## Verification
 
 Single-file static app with no test harness. Verify in a browser:
 
-1. All 12 keys × every zone × all 3 layers render with no console error.
+1. All 12 keys × every zone × all five presets render with no console error.
 2. No dot is drawn outside `[reg.lo, reg.hi]`.
-3. Region `ALL` shows the prompt, not a board or a blank panel.
-4. A filter combination that yields nothing shows the empty message.
-5. The hash round-trips: set `bi`/`bc`, reload, state is restored.
-6. Existing bookmarks without `bi`/`bc` still load at the defaults.
+3. Every route stays on one string set, and the reported cost matches the drawn
+   shapes.
+4. Region `ALL` shows the prompt, not a board or a blank panel.
+5. Chord tags never overlap, at any zone, in any key.
+6. A narrowed inversion filter that breaks the route falls back to `All options`
+   and names the missing chord.
+7. The hash round-trips, and bookmarks without the new keys load at the defaults.
 
-## Out of scope
+## Phase 2 — separate spec
+
+Choosing a progression and a tempo and being cycled through it: bar counting,
+auto-advance, the scale for the current chord, and count-in. It reuses
+`state.prog` and the route from this phase, which is why the progression is
+stored ordered rather than as a set.
+
+## Out of scope for Phase 1
 
 - Any free start/end fret control. Regions are the only fret windows.
 - Stacking a board per region.
+- Audio, tempo, or playback of any kind.
 - Changes to the master board or to "The key across the neck".
