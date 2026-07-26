@@ -29,6 +29,11 @@ let jsError = null;
 window.addEventListener('error', e => { if (!jsError) jsError = e.message; });
 setTimeout(() => {
   let runs = 0, noBoard = 0, escaped = 0, maxRows = 0, maxRowsAll = 0, overlap = 0, invisible = 0;
+  // Checked once, not per-combination: this is wiring, not layout, and it only
+  // needs one board with a chord list on it. Reproduces the exact mouse path
+  // that used to leave a pinned row showing no pinned state — hover, then
+  // click the same shape, which a real mouse always does.
+  let pinChecked = false, pinMismatch = 0;
   const keys = [...document.querySelectorAll('#keyChips button')];
   for (const k of keys) {
     k.click();
@@ -46,7 +51,7 @@ setTimeout(() => {
           const svg = document.querySelector('#boxBoard svg');
           if (!svg) { noBoard++; continue; }
           const box = svg.getBoundingClientRect();
-          for (const c of svg.querySelectorAll('g.dots circle')) {
+          for (const c of svg.querySelectorAll('g.dots circle, g.dots path')) {
             const r = c.getBoundingClientRect();
             if (r.left < box.left - 1 || r.right > box.right + 1) escaped++;
           }
@@ -88,11 +93,41 @@ setTimeout(() => {
             }
           }
           if (comboOverlap) overlap++;
+
+          // Item 5: a pin must be visible where the user can see it, not just
+          // correct in state. pointerover then click, in that order, is what a
+          // mouse always does — a click is always preceded by a hover of the
+          // same element.
+          if (!pinChecked) {
+            const rows = [...document.querySelectorAll('.crow')];
+            if (rows.length) {
+              pinChecked = true;
+              const uid = rows[0].getAttribute('data-uid');
+              // Each dispatch below re-renders the section, which throws away
+              // and rebuilds every .crow node — so the row must be re-queried
+              // before each dispatch, or the next event is fired at a detached
+              // element and never bubbles to the delegated listener at all.
+              const liveRow = () => document.querySelector('.crow[data-uid="' + uid + '"]');
+              liveRow().dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
+              liveRow().dispatchEvent(new MouseEvent('click', { bubbles: true }));
+              const pressed = [...document.querySelectorAll('.crow[aria-pressed="true"]')];
+              // Re-query the board too: the click's render replaced it, same as the rows.
+              const raisedShape = document.querySelector('#boxBoard svg g.blobs > g.shape:last-child');
+              if (pressed.length !== 1
+                  || pressed[0].getAttribute('data-uid') !== uid
+                  || !raisedShape
+                  || raisedShape.getAttribute('data-uid') !== uid) {
+                pinMismatch++;
+              }
+              // Unpin so the rest of the sweep sees the state it always has.
+              liveRow().dispatchEvent(new MouseEvent('click', { bubbles: true }));
+            }
+          }
         }
       }
     }
   }
-  document.title = JSON.stringify({ runs, noBoard, escaped, maxRows, maxRowsAll, overlap, invisible, jsError });
+  document.title = JSON.stringify({ runs, noBoard, escaped, maxRows, maxRowsAll, overlap, invisible, pinMismatch, jsError });
 }, 500);
 </script>`;
 
@@ -122,4 +157,5 @@ if (r.maxRows > 4)    { console.error(`chord tags needed ${r.maxRows} rows in Ro
 if (r.maxRowsAll > 8) { console.error(`chord tags needed ${r.maxRowsAll} rows in All options`); bad = true; }
 if (r.overlap)        { console.error(`${r.overlap} combinations had overlapping chord tags`); bad = true; }
 if (r.invisible)      { console.error(`${r.invisible} shapes drew no dot of their own`); bad = true; }
+if (r.pinMismatch)    { console.error(`${r.pinMismatch} pin renders did not show the pressed state`); bad = true; }
 process.exit(bad ? 1 : 0);

@@ -113,6 +113,13 @@ const CACHE = 'triads-v2';   // was v1
 The service worker is network-first for the page, so an online device gets the new
 version on the next load anyway; the bump just clears the old cached assets.
 
+The master board and "The key across the neck" must keep rendering pixel-identically
+to older revisions — `tests/pixels.mjs` enforces that. Run it against the ref you're
+changing against, e.g. `node tests/pixels.mjs 8fdab77`: the argument is the baseline
+commit to compare against (defaults to `HEAD`). It screenshots both those sections at
+two widths, once from that ref and once from your working copy, and fails if the
+pixels differ.
+
 ## Installing on a phone or tablet
 
 Open the Pages URL, then *Add to Home Screen* (iOS Safari: share sheet; Android Chrome:
