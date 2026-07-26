@@ -459,6 +459,62 @@ const INV = {
   '2nd':{key:'2nd', label:'2nd inversion', short:'2nd',  color:'#2FAE64', formula:'5·1·3'},
 };
 
+/* Colour encodes which chord — not which inversion — but only in the
+   progression section. With four chords crowded into six frets, inversion
+   colour repeated what the tag already said and gave no help tracing one
+   chord through the tangle. One fixed hue per degree, independent of key, so
+   the board reads the same in every key. See
+   docs/superpowers/specs/2026-07-25-chord-colour-and-raise-design.md. */
+const DEG_COLOR = [
+  '#2E6FD9',   // I    blue
+  '#8A4FD0',   // ii   violet
+  '#12968E',   // iii  teal
+  '#D9822B',   // IV   amber
+  '#C93A3A',   // V    red
+  '#4C9A2A',   // vi   green
+  '#6B7280',   // vii° slate — the unstable chord, deliberately muted
+];
+function chordColor(chordId){
+  return DEG_COLOR[+String(chordId).slice(1)] || '#6B7280';
+}
+
+/* Inversion is the number of borders around a note, counting the dot itself,
+   so the dot's radius never changes and its interval label stays legible.
+   Rings sit outside it, 4px apart, with white between them. */
+const BORDERS = {root:1, '1st':2, '2nd':3};
+function ringRadii(r, inv){
+  const n = (BORDERS[inv] || 1) - 1;
+  return Array.from({length:n}, (_, i) => r + (i + 1) * 4);
+}
+
+/* One owner's slice of a note claimed by several chords, from twelve o'clock
+   clockwise. Returns null for a single owner so the caller draws a plain
+   circle: a full-turn arc has identical endpoints and renders as nothing. */
+function wedgePath(cx, cy, rad, i, k){
+  if(k < 2) return null;
+  const at = t => {
+    const a = -Math.PI / 2 + (2 * Math.PI * t) / k;
+    return (cx + rad * Math.cos(a)).toFixed(1) + ',' + (cy + rad * Math.sin(a)).toFixed(1);
+  };
+  const big = (2 * Math.PI) / k > Math.PI ? 1 : 0;
+  return `M${cx.toFixed(1)},${cy.toFixed(1)} L${at(i)} A${rad},${rad} 0 ${big} 1 ${at(i + 1)} Z`;
+}
+
+/* Which shapes claim each lit position, in draw order. Letting every shape
+   draw its own dots means the last one drawn wins, and a chord whose notes are
+   all shared disappears completely — observed with C in the default
+   I–V–vi–IV view. Splitting a shared note into one wedge per owner is what
+   keeps every chord visible. */
+function noteOwners(shapes){
+  const pos = new Map();
+  for(const sh of shapes) for(const n of sh.notes){
+    const k = n.string + '-' + n.fret;
+    if(!pos.has(k)) pos.set(k, {n, owners:[]});
+    pos.get(k).owners.push(sh);
+  }
+  return pos;
+}
+
 function ivLabel(pc, root, q){
   const d = (pc - root + 12) % 12;
   if(d===0) return '1';
