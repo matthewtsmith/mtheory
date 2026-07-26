@@ -88,6 +88,35 @@ to jump from strings 4·5·6 to 1·2·3 between chords: minimal by distance, use
 to play. Confining the route to one string set and choosing that set by total
 cost avoids this, and removes the need for a string-set control.
 
+### Why there is no inversion filter
+
+An intermediate draft carried a multi-select inversion filter. Measured across
+every key and zone, narrowing it breaks the route:
+
+| Inversions allowed | Zones with no route |
+| ------------------ | ------------------- |
+| any single one     | 100%                |
+| Root + 1st         | 43%                 |
+| Root + 2nd         | 43%                 |
+| 1st + 2nd          | 7%                  |
+| **all three**      | **0%**              |
+
+On one string set a given chord recurs in a fixed inversion only every 12 frets,
+so four of them rarely coexist inside six. The only reliably working setting is
+all three, which is also the musically correct one. The control is cut: the
+board always mixes inversions.
+
+### Why alternatives are shown per string set
+
+On a single string set inside one zone there is roughly one voicing per chord
+(4.7 shapes for a four-chord progression), so in route mode there is almost
+nothing to dim. Drawing candidates from all four sets instead buries the board —
+17 shapes covering nearly every cell, leaving the scale layer nowhere to render.
+
+So the two view modes divide cleanly: **Route** draws only the chosen set's
+shapes, and **All options** draws every voicing on all four sets for when you
+want to survey the zone.
+
 ## Design
 
 ### Placement
@@ -107,7 +136,7 @@ It never stacks a board per region — the whole-neck overview is the section ab
 
 ### Controls
 
-Four chip rows, local to the section.
+Three chip rows, local to the section.
 
 - **Progression** — presets `I–V–vi–IV`, `I–IV–V`, `ii–V–I`, `I–vi–IV–V`,
   `12-bar blues`, plus `Custom`. Default `I–V–vi–IV`.
@@ -115,14 +144,15 @@ Four chip rows, local to the section.
   appends it to an ordered list; repeats allowed; `Undo` and `Clear` alongside.
   The list is ordered because the route depends on order, and Phase 2 steps
   through it.
-- **Inversions** — `All` / `Root` / `1st` / `2nd`, multi-select, default `All`.
-  Deselecting the last one reverts to `All`, matching the existing inversion
-  chips. This is a narrowing filter only; the default mixes all three.
 - **Show** — `Route` / `All options`, default `Route`; and `Scale` / `No scale`,
-  default `Scale`.
+  default `Scale`. `Route` draws the chosen string set only; `All options` draws
+  every voicing on all four sets.
+
+There is no inversion control — all three are always mixed, for the reason
+measured above.
 
 New state: `state.prog` (ordered array of chord ids), `state.progPreset`,
-`state.boxInvs` (`Set`), `state.routeOnly` (bool), `state.boxScale` (bool).
+`state.routeOnly` (bool), `state.boxScale` (bool).
 
 The global **Chord** and **String set** chips do not affect this section. It has
 its own progression control, and the route chooses its own string set.
@@ -131,7 +161,7 @@ its own progression control, and the route chooses its own string set.
 
 ```
 for each string set si:
-    candidates[i] = shapes in region, on si, chord = prog[i], inv ∈ boxInvs
+    candidates[i] = shapes in region, on si, chord = prog[i], any inversion
     if any candidates[i] is empty: skip this set
     cost(a,b) = Σ over the three strings |fret_a − fret_b|
     solve exactly for the minimum-cost cycle prog[0] → … → prog[n-1] → prog[0]
@@ -142,9 +172,9 @@ tie-break toward the higher-pitched set (comping range)
 Candidate counts are small (~4 per chord), so exhaustive dynamic programming over
 each starting candidate is trivial and exact — no heuristic needed.
 
-If no string set yields a complete route — impossible for the presets, but
-reachable with a long custom progression or a narrowed inversion filter — the
-board falls back to `All options` and reports why.
+If no string set yields a complete route — impossible for the five presets,
+verified across all 12 keys and every zone, but reachable with a long custom
+progression — the board falls back to `All options` and names the missing chord.
 
 ### Rendering
 
@@ -155,9 +185,8 @@ A single `renderBoard()` call:
   alike, unlike `fretWindow()` which crops only when `compact()`
 - route shapes at full strength, each tagged with its chord name and a step badge
   numbering it in progression order
-- non-route shapes for the same chords dimmed, so the alternatives stay visible
-  without competing; hidden entirely is wrong, since choosing a different
-  voicing is the point of seeing them
+- in `All options`, every voicing on all four sets is drawn with the route still
+  emphasised and the rest dimmed
 - `ghostNotes: ghostNotesFor(reg)` — the CAGED grip behind, honouring the global
   **CAGED shape behind** toggle. With the zone label this answers "which shape am
   I in, and where".
@@ -188,8 +217,8 @@ All four are additive and default to today's behaviour, so the master board and
 ### Empty states
 
 - Region is `ALL` → the prompt above.
-- Inversion filter leaves a chord with no shape in the box → that chord is
-  reported by name in the note line and the route falls back to `All options`.
+- No string set carries the progression → the chord responsible is named in the
+  note line and the board falls back to `All options`.
 - Custom progression is empty → *"Add at least two chords to see a route."*
 
 ### URL state
@@ -198,7 +227,6 @@ The hash gains four keys, all omitted at their defaults, so existing bookmarks
 are unchanged:
 
 - `prog=` — ordered comma-separated chord ids, e.g. `d0,d4,d5,d3`
-- `bi=` — comma-separated inversions when not all three
 - `route=0` — when showing all options
 - `scale=0` — when the scale layer is hidden
 
@@ -219,8 +247,8 @@ Single-file static app with no test harness. Verify in a browser:
    shapes.
 4. Region `ALL` shows the prompt, not a board or a blank panel.
 5. Chord tags never overlap, at any zone, in any key.
-6. A narrowed inversion filter that breaks the route falls back to `All options`
-   and names the missing chord.
+6. A custom progression that no set can carry falls back to `All options` and
+   names the missing chord.
 7. The hash round-trips, and bookmarks without the new keys load at the defaults.
 
 ## Phase 2 — separate spec
