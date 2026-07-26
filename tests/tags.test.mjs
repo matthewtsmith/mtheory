@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { load } from './harness.mjs';
 
 const pack = () => load(['packTagRows'], '').packTagRows;
+const dimmed = () => load(['isDimmed'], '').isDimmed;
 
 test('labels that do not overlap all share one row', () => {
   const { row, rows } = pack()([
@@ -49,4 +50,25 @@ test('input order does not matter', () => {
 
 test('an empty list needs no rows', () => {
   assert.equal(pack()([]).rows, 0);
+});
+
+test('isDimmed: null focus dims nothing', () => {
+  assert.equal(dimmed()(null, 'a'), false);
+});
+
+test('isDimmed: a single uid dims everything but the match', () => {
+  const isDimmed = dimmed();
+  assert.equal(isDimmed('a', 'a'), false);
+  assert.equal(isDimmed('a', 'b'), true);
+});
+
+test('isDimmed: an empty Set dims nothing, like null', () => {
+  assert.equal(dimmed()(new Set(), 'a'), false);
+});
+
+test('isDimmed: a populated Set dims everything but its members', () => {
+  const isDimmed = dimmed();
+  const route = new Set(['a', 'c']);
+  assert.equal(isDimmed(route, 'a'), false);
+  assert.equal(isDimmed(route, 'b'), true);
 });

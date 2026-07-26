@@ -604,6 +604,16 @@ function packTagRows(items){
   return {row, rows:rowEnd.length};
 }
 
+/* dimOthers means "emphasise these, dim the rest". null emphasises (dims)
+   nothing; a single uid emphasises just that shape; a Set emphasises its
+   members — including the empty Set, which must dim nothing rather than
+   dim everything (an empty Set is still truthy in JS). */
+function isDimmed(focus, uid){
+  if(!focus) return false;
+  if(focus instanceof Set) return focus.size > 0 && !focus.has(uid);
+  return focus !== uid;
+}
+
 /* Narrow screens get a tighter neck, and — when a zone is selected —
    only that stretch of frets, so the shapes stay readable without
    scrolling a metre of fretboard on a phone. */
@@ -812,7 +822,7 @@ function renderBoard(opts){
   let tagRow = 0;
   const pos = new Map();   // "string-fret" -> {n, invs:Set, lit:bool}
   for(const sh of o.shapes){
-    const dim = focus ? (focus instanceof Set ? !focus.has(sh.uid) : focus !== sh.uid) : false;
+    const dim = isDimmed(focus, sh.uid);
     const col = INV[sh.inv].color;
     const pts = sh.notes.map(n=>[g.fretX(n.fret), rowY(n.string)]);
     const d = 'M'+pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' L');
