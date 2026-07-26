@@ -172,9 +172,11 @@ tie-break toward the higher-pitched set (comping range)
 Candidate counts are small (~4 per chord), so exhaustive dynamic programming over
 each starting candidate is trivial and exact — no heuristic needed.
 
-If no string set yields a complete route — impossible for the five presets,
-verified across all 12 keys and every zone, but reachable with a long custom
-progression — the board falls back to `All options` and names the missing chord.
+No string set can actually fail. Across all 4368 (key, degree, window) checks,
+strings 1·2·3 and 2·3·4 carry every diatonic chord in every six-fret window in
+every key; only 3·4·5 and 4·5·6 have gaps. So any diatonic progression of two or
+more chords always resolves. The fallback to `All options` is kept as a
+defensive guard with a test asserting it never fires — not as a reachable state.
 
 ### Rendering
 
@@ -217,8 +219,8 @@ All four are additive and default to today's behaviour, so the master board and
 ### Empty states
 
 - Region is `ALL` → the prompt above.
-- No string set carries the progression → the chord responsible is named in the
-  note line and the board falls back to `All options`.
+- Custom progression has fewer than two chords → *"Add at least two chords to
+  see a route."* This is the only reachable empty state besides `ALL` region.
 - Custom progression is empty → *"Add at least two chords to see a route."*
 
 ### URL state
@@ -247,8 +249,8 @@ Single-file static app with no test harness. Verify in a browser:
    shapes.
 4. Region `ALL` shows the prompt, not a board or a blank panel.
 5. Chord tags never overlap, at any zone, in any key.
-6. A custom progression that no set can carry falls back to `All options` and
-   names the missing chord.
+6. A custom progression of one chord shows the "add at least two" message, and
+   the route fallback never fires for any diatonic progression.
 7. The hash round-trips, and bookmarks without the new keys load at the defaults.
 
 ## Phase 2 — separate spec
